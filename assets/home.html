@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <form action="/generate_index" method="post">
+        <label> Index files
+            <input type="file" name="dir" webkitdirectory directory multiple />
+        </label>
+        <label>
+            Generate entries
+            <input type="submit" value="Submit">
+        </label>
+    </form>
+
+    <form action="/" method="post" id="scrape_excel">
+        <label>
+            <input type="text" name="dir_path">
+        </label>
+
+        <label>
+            <br>
+            Row 1
+            <input type="text" name="data" placeholder="Title">
+            <input type="text" name="data" placeholder="Title">
+            <input type="text" name="data" placeholder="Title">
+            <br>
+            Row 2
+            <input type="text" name="data" placeholder="Value">
+            <input type="text" name="data" placeholder="Value">
+            <input type="text" name="data" placeholder="Value">
+            <br>
+            Row 3
+            <input type="text" name="data" placeholder="Value">
+            <input type="text" name="data" placeholder="Value">
+            <input type="text" name="data" placeholder="Value">
+        </label>
+        <input type="submit" value="Submit">
+    </form>
+    <script>
+        // send new data to server
+        const form = document.getElementById('scrape_excel');
+
+        form.addEventListener('submit', (evt) => {
+            evt.preventDefault();
+            const formData = new FormData(form);
+            const params = new URLSearchParams(formData);
+
+            const url = window.location.href + "scrape_excel?" + params.toString();
+
+            const xhr = new XMLHttpRequest();
+            xhr.open("POST", url);
+            xhr.setRequestHeader("Content-Type", "application/json; charset=UTF-8")
+
+            xhr.onload = () => {
+                if (xhr.readyState == 4 && xhr.status == 201) {
+                    console.log(JSON.parse(xhr.responseText));
+                } else {
+                    console.log(`Error: ${xhr.status}`);
+                }
+            };
+            xhr.send();
+        });
+    </script>
+</body>
+
+</html>
