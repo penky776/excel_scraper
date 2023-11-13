@@ -11,15 +11,22 @@ use crate::error::ExcelScraperError;
 //     pub data: Vec<T>,
 // }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone, Serialize)]
 pub struct ExcelData {
     #[serde(rename = "data")]
     pub data: Vec<String>,
     pub dir_path: String,
+    pub no_of_columns: u32,
 }
 
-pub fn search_excel_file(find_rows: Vec<Vec<String>>, path: String) -> impl IntoResponse {
-    let mut excel: Xlsx<_> = open_workbook(&path).unwrap();
+pub fn search_excel_file(
+    find_rows: Vec<String>,
+    path: String,
+    no_of_columns: u32,
+) -> impl IntoResponse {
+    let mut excel: Xlsx<_> = open_workbook(path).unwrap();
+
+    let find_rows = configure_find_row_data_into_format(find_rows, no_of_columns);
 
     if let Some(Ok(sheet)) = excel.worksheet_range_at(0) {
         if let Ok(_) = check_if_missing_title(sheet.clone()) {
@@ -28,6 +35,13 @@ pub fn search_excel_file(find_rows: Vec<Vec<String>>, path: String) -> impl Into
             }
         }
     }
+}
+
+pub fn configure_find_row_data_into_format(
+    find_rows: Vec<String>,
+    no_of_columns: u32,
+) -> Vec<Vec<String>> {
+    // TODO
 }
 
 pub fn check_if_missing_title(sheet: Range<DataType>) -> Result<(), ExcelScraperError> {

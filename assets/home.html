@@ -25,11 +25,14 @@
 
         <label>
             <br>
-            Row 1
-            <input type="text" name="data" placeholder="Title">
-            <input type="text" name="data" placeholder="Title">
-            <input type="text" name="data" placeholder="Title">
+            <label id="title">
+                Row 1
+                <input type="text" name="data" placeholder="Title">
+                <input type="text" name="data" placeholder="Title">
+                <input type="text" name="data" placeholder="Title">
+            </label>
             <br>
+
             Row 2
             <input type="text" name="data" placeholder="Value">
             <input type="text" name="data" placeholder="Value">
@@ -43,6 +46,10 @@
         <input type="submit" value="Submit">
     </form>
     <script>
+        const label = document.getElementById('title');
+        const inputElements = label.getElementsByTagName('input');
+        const numberOfInputFields = inputElements.length;
+
         // send new data to server
         const form = document.getElementById('scrape_excel');
 
@@ -50,8 +57,7 @@
             evt.preventDefault();
             const formData = new FormData(form);
             const params = new URLSearchParams(formData);
-
-            const url = window.location.href + "scrape_excel?" + params.toString();
+            const url = window.location.href + "scrape_excel?" + params.toString() + "&no_of_columns=" + numberOfInputFields;
 
             const xhr = new XMLHttpRequest();
             xhr.open("POST", url);
