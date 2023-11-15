@@ -24,6 +24,7 @@ pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoRespo
                 if let Some(extension) = path.extension() {
                     let extension_str = extension.to_str().unwrap_or("");
                     if extension_str == "xls" || extension_str == "xlsx" {
+                        eprintln!("Searching excel file: {:?}", path);
                         search_excel_file(excel_data.data.clone(), path, excel_data.no_of_columns);
                     } else {
                         eprintln!("Ignoring non-Excel file: {:?}", path);

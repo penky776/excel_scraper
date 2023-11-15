@@ -1,15 +1,9 @@
 use axum::response::IntoResponse;
-use calamine::{open_workbook, Cell, DataType, Range, Reader, Xlsx};
+use calamine::{open_workbook, DataType, Range, Reader, Xlsx};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, path::Path};
+use std::path::Path;
 
 use crate::error::ExcelScraperError;
-
-// #[derive(Deserialize, Serialize, Clone)]
-// pub struct ExcelData<T> {
-//     pub dir_path: String,
-//     pub data: Vec<T>,
-// }
 
 #[derive(Deserialize, Clone, Serialize)]
 pub struct ExcelData {
@@ -27,18 +21,49 @@ pub fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
     eprintln!("opening {:?}", &path);
     let mut excel: Xlsx<_> = open_workbook(path).unwrap();
 
-    let find_rows = configure_find_rows_data_into_format(&find_rows, no_of_columns);
+    // configure rows
+    let modified_rows: Vec<Option<String>> = find_rows
+        .into_iter()
+        .map(|cell| if cell.is_empty() { None } else { Some(cell) })
+        .collect();
+    let find_rows = configure_find_rows_data_into_format(&modified_rows, no_of_columns);
 
     eprintln!("rows to find: {:?}", find_rows);
 
     if let Some(Ok(sheet)) = excel.worksheet_range_at(0) {
-        eprintln!("1");
         if let Ok(_) = check_if_missing_title(sheet.clone()) {
-            eprintln!("2");
-            for row in sheet.rows() {
-                eprintln!("3");
-                for (i, &item) in find_rows.iter().enumerate() {
-                    println!("item: {:?}", item);
+            'row: for row in sheet.rows() {
+                eprintln!("moving on to next row in sheet...");
+                'find_row: for find_row in find_rows.iter() {
+                    eprintln!("finding row {:?}...", find_row);
+                    let mut find_cell = find_row.into_iter();
+
+                    'cell: for cell in row.iter() {
+                        let find_cell_1 = find_cell.next();
+                        eprintln!("is {:?} = {:?}?", find_cell_1, cell.get_string());
+
+                        match cell.get_string() {
+                            Some(cell) => {
+                                if let Some(find_cell) = find_cell_1 {
+                                    if find_cell.clone().unwrap() == cell {
+                                        eprintln!("cell match!");
+                                        // check for the next cell in find_row with next cell in row.
+                                        continue 'cell;
+                                    }
+                                }
+                            }
+                            None => {
+                                if find_cell_1 == None {
+                                    eprintln!("cell match!");
+                                    // check for the next cell in find_row with next cell in row.
+                                    continue 'cell;
+                                }
+                            }
+                        }
+                        eprintln!("row didnt match");
+                        // move on to the next find row
+                        continue 'find_row;
+                    }
                 }
             }
         }
@@ -46,10 +71,10 @@ pub fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
 }
 
 pub fn configure_find_rows_data_into_format(
-    find_rows: &Vec<String>,
+    find_rows: &Vec<Option<String>>,
     no_of_columns: u32,
-) -> Vec<&[String]> {
-    let row_slices = find_rows
+) -> Vec<&[Option<String>]> {
+    let row_slices: Vec<&[Option<String>]> = find_rows
         .chunks(no_of_columns.try_into().unwrap())
         .collect();
 
@@ -68,9 +93,9 @@ pub fn check_if_missing_title(sheet: Range<DataType>) -> Result<(), ExcelScraper
 
     for i in Range::<usize>::new(top_left, top_right).cells() {
         let cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
-        println!("{:?}", cell);
+        eprintln!("{:?}", cell);
 
-        //  check if cell is empty
+        //  check if title field cell is empty
         if sheet.get_value(cell) == Some(&DataType::Empty) {
             return Err(ExcelScraperError::MissingTitle);
         }
