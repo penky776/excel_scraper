@@ -40,9 +40,11 @@ pub fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
 
                     'cell: for cell in row.iter() {
                         let find_cell_1 = find_cell.next();
-                        eprintln!("is {:?} = {:?}?", find_cell_1, cell.get_string());
 
-                        match cell.get_string() {
+                        let cell = cell.as_string();
+                        eprintln!("is {:?} = {:?}?", find_cell_1, cell);
+
+                        match cell {
                             Some(cell) => {
                                 if let Some(find_cell) = find_cell_1 {
                                     if find_cell.clone().unwrap() == cell {
@@ -60,8 +62,9 @@ pub fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
                                 }
                             }
                         }
+
                         eprintln!("row didnt match");
-                        // move on to the next find row
+                        // move on to the next find_row
                         continue 'find_row;
                     }
                 }
