@@ -4,7 +4,6 @@ use futures::future::try_join_all;
 use serde::{Deserialize, Serialize};
 use std::{
     path::Path,
-    process::Output,
     sync::{Arc, Mutex},
     thread,
 };
@@ -36,7 +35,7 @@ pub async fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
 
     // Example
     // [[[TITLE, title1], [DATA, data1]], [[TITLE, title2]]]
-    // Find rows with both TITLE is title1 AND DATA is data1, OR TITLE is title2
+    // Find rows with both TITLE is title1 AND DATA is data1, and find rows with TITLE is title2
     let find_rows: Vec<Vec<Vec<Option<String>>>> =
         configure_find_rows_data_into_format(modified_rows);
 
@@ -47,19 +46,23 @@ pub async fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
             let found_rows: Arc<Mutex<Vec<Vec<String>>>> = Arc::new(Mutex::new(Vec::new()));
             let mut process_futures = Vec::new();
 
-            for i in Range::<usize>::new(titles_range.0, titles_range.1).cells() {
-                let cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
-                let find_rows = Arc::new(find_rows.clone());
+            for find_data in find_rows.iter() {
+                let all_titles = Arc::new(Range::<usize>::new(titles_range.0, titles_range.1));
                 let sheet = Arc::new(sheet.clone());
 
                 let found_rows = Arc::clone(&found_rows);
 
-                process_futures.push(tokio::spawn(process(cell, find_rows, sheet, found_rows)));
+                process_futures.push(tokio::spawn(process(
+                    find_data.clone(),
+                    sheet,
+                    found_rows,
+                    all_titles,
+                )));
             }
 
             match try_join_all(process_futures).await {
                 Ok(_) => {
-                    eprintln!("hosts detected: {:?}", found_rows.lock().unwrap());
+                    eprintln!("rows found: {:?}", found_rows.lock().unwrap());
                 }
                 Err(_) => eprintln!("Something went wrong..."),
             }
@@ -68,13 +71,29 @@ pub async fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
 }
 
 async fn process(
-    cell: (u32, u32),
-    find_rows: Arc<Vec<Vec<Vec<Option<String>>>>>,
+    find_data: Vec<Vec<Option<String>>>,
     sheet: Arc<Range<DataType>>,
     found_rows: Arc<Mutex<Vec<Vec<String>>>>,
+    all_titles: Arc<Range<usize>>,
 ) {
+    let (tx, mut rx) = channel::<()>(100);
 
+    thread::spawn(move || scheduler(find_data, sheet, found_rows, all_titles, tx));
+
+    rx.recv().await;
+}
+
+fn scheduler(
+    find_data: Vec<Vec<Option<String>>>,
+    sheet: Arc<Range<DataType>>,
+    found_rows: Arc<Mutex<Vec<Vec<String>>>>,
+    all_titles: Arc<Range<usize>>,
+    tx: Sender<()>,
+) {
     // TODO
+    let last_row_number = sheet.end().unwrap().0;
+
+    tx.blocking_send(()).unwrap();
 }
 
 pub fn configure_find_rows_data_into_format(
@@ -110,6 +129,7 @@ pub fn check_if_missing_title(
 ) -> Result<((u32, u32), (u32, u32)), ExcelScraperError> {
     let top_left = sheet.start().unwrap();
     let bottom_right = sheet.end().unwrap();
+    // (row, column)
     let top_right = (top_left.0, bottom_right.1);
 
     eprintln!("top_right: {:?}", top_right);
