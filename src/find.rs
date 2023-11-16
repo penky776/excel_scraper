@@ -1,7 +1,14 @@
 use axum::response::IntoResponse;
 use calamine::{open_workbook, DataType, Range, Reader, Xlsx};
+use futures::future::try_join_all;
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::{
+    path::Path,
+    process::Output,
+    sync::{Arc, Mutex},
+    thread,
+};
+use tokio::sync::mpsc::{channel, Sender};
 
 use crate::error::ExcelScraperError;
 
@@ -13,7 +20,7 @@ pub struct ExcelData {
     pub no_of_columns: u32,
 }
 
-pub fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
+pub async fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
     find_rows: Vec<String>,
     path: P,
     no_of_columns: u32,
@@ -26,57 +33,48 @@ pub fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
         .into_iter()
         .map(|cell| if cell.is_empty() { None } else { Some(cell) })
         .collect();
-    let find_rows = configure_find_rows_data_into_format(modified_rows);
+
+    // Example
+    // [[[TITLE, title1], [DATA, data1]], [[TITLE, title2]]]
+    // Find rows with both TITLE is title1 AND DATA is data1, OR TITLE is title2
+    let find_rows: Vec<Vec<Vec<Option<String>>>> =
+        configure_find_rows_data_into_format(modified_rows);
 
     eprintln!("find rows with: {:?}", find_rows);
 
     if let Some(Ok(sheet)) = excel.worksheet_range_at(0) {
         if let Ok(titles_range) = check_if_missing_title(sheet.clone()) {
-            // '_row: for row in sheet.rows() {
-            //     eprintln!("moving on to next row in sheet...");
-            //     'find_row: for find_row in find_rows.iter() {
-            //         eprintln!("finding row {:?}...", find_row);
-            //         let mut find_cell = find_row.into_iter();
-
-            //         'cell: for cell in row.iter() {
-            //             let find_cell_1 = find_cell.next();
-
-            //             let cell = cell.as_string();
-            //             eprintln!("is {:?} = {:?}?", find_cell_1, cell);
-
-            //             match cell {
-            //                 Some(cell) => {
-            //                     if let Some(find_cell) = find_cell_1 {
-            //                         if find_cell.clone().unwrap() == cell {
-            //                             eprintln!("cell match!");
-            //                             // check for the next cell in find_row with next cell in row.
-            //                             continue 'cell;
-            //                         }
-            //                     }
-            //                 }
-            //                 None => {
-            //                     if find_cell_1 == None {
-            //                         eprintln!("cell match!");
-            //                         // check for the next cell in find_row with next cell in row.
-            //                         continue 'cell;
-            //                     }
-            //                 }
-            //             }
-
-            //             eprintln!("row didnt match");
-            //             // move on to the next find_row
-            //             continue 'find_row;
-            //         }
-            //     }
-            // }
+            let found_rows: Arc<Mutex<Vec<Vec<String>>>> = Arc::new(Mutex::new(Vec::new()));
+            let mut process_futures = Vec::new();
 
             for i in Range::<usize>::new(titles_range.0, titles_range.1).cells() {
                 let cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
+                let find_rows = Arc::new(find_rows.clone());
+                let sheet = Arc::new(sheet.clone());
 
-                let cell_val = sheet.get_value(cell);
+                let found_rows = Arc::clone(&found_rows);
+
+                process_futures.push(tokio::spawn(process(cell, find_rows, sheet, found_rows)));
+            }
+
+            match try_join_all(process_futures).await {
+                Ok(_) => {
+                    eprintln!("hosts detected: {:?}", found_rows.lock().unwrap());
+                }
+                Err(_) => eprintln!("Something went wrong..."),
             }
         }
     }
+}
+
+async fn process(
+    cell: (u32, u32),
+    find_rows: Arc<Vec<Vec<Vec<Option<String>>>>>,
+    sheet: Arc<Range<DataType>>,
+    found_rows: Arc<Mutex<Vec<Vec<String>>>>,
+) {
+
+    // TODO
 }
 
 pub fn configure_find_rows_data_into_format(
