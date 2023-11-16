@@ -84,16 +84,74 @@ async fn process(
 }
 
 fn scheduler(
-    find_data: Vec<Vec<Option<String>>>,
+    find_data: Vec<Vec<Option<String>>>, // example: [[TITLE, title1], [DATA, data1]]
     sheet: Arc<Range<DataType>>,
     found_rows: Arc<Mutex<Vec<Vec<String>>>>,
     all_titles: Arc<Range<usize>>,
     tx: Sender<()>,
 ) {
-    // TODO
     let last_row_number = sheet.end().unwrap().0;
 
+    'find_data: for data in find_data.iter() {
+        for i in all_titles.cells() {
+            let title_cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
+            let title = sheet.get_value(title_cell).unwrap().as_string();
+
+            eprintln!("{:?} = {:?}?", title, data[0]);
+            if title == data[0] {
+                match find_data_in_column(
+                    title_cell,
+                    last_row_number,
+                    sheet.clone(),
+                    data[1].clone(),
+                ) {
+                    true => {
+                        continue 'find_data;
+                    }
+                    false => {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    // TODO: construct row data and assign to the mutex here
+
     tx.blocking_send(()).unwrap();
+}
+
+fn find_data_in_column(
+    title_cell: (u32, u32),
+    last_row_number: u32,
+    sheet: Arc<Range<DataType>>,
+    val_to_find: Option<String>,
+) -> bool {
+    // increment row position to go down the column
+    let mut title_cell = title_cell;
+    let mut cells_in_column = Vec::new();
+
+    while title_cell.0 < last_row_number {
+        title_cell.0 += 1; // Increment the row number
+        cells_in_column.push((title_cell.0, title_cell.1));
+    }
+
+    for cell in cells_in_column.iter() {
+        match sheet.get_value(*cell) {
+            Some(val) => {
+                if val.as_string() == val_to_find {
+                    return true;
+                }
+            }
+            None => {
+                if val_to_find == None {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
 }
 
 pub fn configure_find_rows_data_into_format(
