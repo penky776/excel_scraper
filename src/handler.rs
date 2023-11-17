@@ -15,20 +15,27 @@ pub async fn genrate_index() {
 pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoResponse {
     eprintln!("{:?}", excel_data.data);
 
+    let mut file_number = 0;
+
     for entry in WalkDir::new(excel_data.dir_path.clone()) {
         if let Ok(entry) = entry {
-            let path = entry.path();
-
             // Check if the file has a valid extension
-            if path.is_file() {
-                if let Some(extension) = path.extension() {
+            if entry.path().is_file() {
+                if let Some(extension) = entry.path().extension() {
                     let extension_str = extension.to_str().unwrap_or("");
                     if extension_str == "xls" || extension_str == "xlsx" {
-                        eprintln!("Searching excel file: {:?}", path);
-                        search_excel_file(excel_data.data.clone(), path, excel_data.no_of_columns)
-                            .await;
+                        eprintln!("Searching excel file: {:?}", entry.path());
+                        let path = entry.path().to_path_buf();
+                        file_number += 1;
+                        search_excel_file(
+                            excel_data.data.clone(),
+                            path,
+                            file_number,
+                            excel_data.title.clone(),
+                        )
+                        .await;
                     } else {
-                        eprintln!("Ignoring non-Excel file: {:?}", path);
+                        eprintln!("Ignoring non-Excel file: {:?}", entry.path());
                     }
                 }
             }

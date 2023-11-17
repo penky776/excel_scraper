@@ -23,10 +23,10 @@
             <input type="text" name="dir_path">
         </label>
         <br>
-        <label id="row">
-            <input type="hidden" name="column">
-            <input type="hidden" name="column">
-            <input type="hidden" name="column">
+        <label id="title_grid">
+            <input type="hidden" name="title" value="TITLE">
+            <input type="hidden" name="title" value="DATA">
+            <input type="hidden" name="title" value="TITLE">
         </label>
         <br>
         <label>
@@ -48,10 +48,6 @@
         <input type="submit" value="Submit">
     </form>
     <script>
-        const label = document.getElementById('row');
-        const inputElements = label.getElementsByTagName('input');
-        const numberOfInputFields = inputElements.length;
-
         // send new data to server
         const form = document.getElementById('scrape_excel');
 
@@ -59,7 +55,7 @@
             evt.preventDefault();
             const formData = new FormData(form);
             const params = new URLSearchParams(formData);
-            const url = window.location.href + "scrape_excel?" + params.toString() + "&no_of_columns=" + numberOfInputFields;
+            const url = window.location.href + "scrape_excel?" + params.toString();
 
             console.log(url);
 

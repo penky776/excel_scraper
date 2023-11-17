@@ -3,29 +3,41 @@ use calamine::{open_workbook, DataType, Range, Reader, Xlsx};
 use futures::future::try_join_all;
 use serde::{Deserialize, Serialize};
 use std::{
-    path::Path,
+    fs,
+    path::PathBuf,
     sync::{Arc, Mutex},
     thread,
+    time::SystemTime,
 };
 use tokio::sync::mpsc::{channel, Sender};
 
-use crate::error::ExcelScraperError;
+use crate::{create::construct_row_data, error::ExcelScraperError};
 
 #[derive(Deserialize, Clone, Serialize)]
 pub struct ExcelData {
     #[serde(rename = "data")]
     pub data: Vec<String>,
     pub dir_path: String,
-    pub no_of_columns: u32,
+    pub title: Vec<String>,
 }
 
-pub async fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
+pub async fn search_excel_file(
     find_rows: Vec<String>,
-    path: P,
-    no_of_columns: u32,
+    path: PathBuf,
+    file_number: u32,
+    output_titles: Vec<String>,
 ) -> impl IntoResponse {
     eprintln!("opening {:?}", &path);
-    let mut excel: Xlsx<_> = open_workbook(path).unwrap();
+
+    let metadata = fs::metadata(path.clone()).unwrap();
+
+    let last_modified = if let Ok(time) = metadata.modified() {
+        time
+    } else {
+        SystemTime::now() // this is an error
+    };
+
+    let mut excel: Xlsx<_> = open_workbook(path.clone()).unwrap();
 
     // configure rows
     let modified_rows: Vec<Option<String>> = find_rows
@@ -45,6 +57,10 @@ pub async fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
         if let Ok(titles_range) = check_if_missing_title(sheet.clone()) {
             let found_rows: Arc<Mutex<Vec<Vec<String>>>> = Arc::new(Mutex::new(Vec::new()));
             let mut process_futures = Vec::new();
+            let path = Arc::new(path);
+            let file_number = Arc::new(file_number);
+            let last_modified = Arc::new(last_modified);
+            let output_titles = Arc::new(Mutex::new(output_titles));
 
             for find_data in find_rows.iter() {
                 let all_titles = Arc::new(Range::<usize>::new(titles_range.0, titles_range.1));
@@ -57,6 +73,10 @@ pub async fn search_excel_file<P: AsRef<Path> + std::fmt::Debug>(
                     sheet,
                     found_rows,
                     all_titles,
+                    path.clone(),
+                    file_number.clone(),
+                    last_modified.clone(),
+                    output_titles.clone(),
                 )));
             }
 
@@ -75,10 +95,26 @@ async fn process(
     sheet: Arc<Range<DataType>>,
     found_rows: Arc<Mutex<Vec<Vec<String>>>>,
     all_titles: Arc<Range<usize>>,
+    path: Arc<PathBuf>,
+    file_number: Arc<u32>,
+    last_modified: Arc<SystemTime>,
+    output_titles: Arc<Mutex<Vec<String>>>,
 ) {
     let (tx, mut rx) = channel::<()>(100);
 
-    thread::spawn(move || scheduler(find_data, sheet, found_rows, all_titles, tx));
+    thread::spawn(move || {
+        scheduler(
+            find_data,
+            sheet,
+            found_rows,
+            all_titles,
+            path,
+            file_number,
+            last_modified,
+            output_titles,
+            tx,
+        )
+    });
 
     rx.recv().await;
 }
@@ -88,9 +124,15 @@ fn scheduler(
     sheet: Arc<Range<DataType>>,
     found_rows: Arc<Mutex<Vec<Vec<String>>>>,
     all_titles: Arc<Range<usize>>,
+    path: Arc<PathBuf>,
+    file_number: Arc<u32>,
+    last_modified: Arc<SystemTime>,
+    output_titles: Arc<Mutex<Vec<String>>>,
     tx: Sender<()>,
 ) {
     let last_row_number = sheet.end().unwrap().0;
+
+    let mut cells_data_was_found_in = Vec::new();
 
     'find_data: for data in find_data.iter() {
         for i in all_titles.cells() {
@@ -99,13 +141,15 @@ fn scheduler(
 
             eprintln!("{:?} = {:?}?", title, data[0]);
             if title == data[0] {
-                match find_data_in_column(
+                let find_data_in_column = find_data_in_column(
                     title_cell,
                     last_row_number,
                     sheet.clone(),
                     data[1].clone(),
-                ) {
+                );
+                match find_data_in_column.0 {
                     true => {
+                        cells_data_was_found_in.push(find_data_in_column.1);
                         continue 'find_data;
                     }
                     false => {
@@ -115,8 +159,20 @@ fn scheduler(
             }
         }
     }
+    // if return is not called here that means the row analysed with the conditions set is present in the current sheet
+    // hence, construct row data and assign to the mutex here
+    eprintln!("cells data was found in: {:?}", cells_data_was_found_in);
 
-    // TODO: construct row data and assign to the mutex here
+    let output_vec = construct_row_data(
+        sheet,
+        found_rows,
+        find_data,
+        cells_data_was_found_in,
+        output_titles,
+        all_titles,
+        file_number,
+        last_modified,
+    );
 
     tx.blocking_send(()).unwrap();
 }
@@ -126,7 +182,7 @@ fn find_data_in_column(
     last_row_number: u32,
     sheet: Arc<Range<DataType>>,
     val_to_find: Option<String>,
-) -> bool {
+) -> (bool, (u32, u32)) {
     // increment row position to go down the column
     let mut title_cell = title_cell;
     let mut cells_in_column = Vec::new();
@@ -140,18 +196,18 @@ fn find_data_in_column(
         match sheet.get_value(*cell) {
             Some(val) => {
                 if val.as_string() == val_to_find {
-                    return true;
+                    return (true, *cell);
                 }
             }
             None => {
                 if val_to_find == None {
-                    return true;
+                    return (true, *cell);
                 }
             }
         }
     }
 
-    return false;
+    return (false, title_cell);
 }
 
 pub fn configure_find_rows_data_into_format(
