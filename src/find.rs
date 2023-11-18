@@ -163,15 +163,15 @@ fn scheduler(
     // hence, construct row data and assign to the mutex here
     eprintln!("cells data was found in: {:?}", cells_data_was_found_in);
 
-    let output_vec = construct_row_data(
+    construct_row_data(
         sheet,
         found_rows,
-        find_data,
         cells_data_was_found_in,
         output_titles,
         all_titles,
         file_number,
         last_modified,
+        path,
     );
 
     tx.blocking_send(()).unwrap();
