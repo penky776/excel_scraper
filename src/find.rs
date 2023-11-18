@@ -1,4 +1,3 @@
-use axum::response::IntoResponse;
 use calamine::{open_workbook, DataType, Range, Reader, Xlsx};
 use futures::future::try_join_all;
 use serde::{Deserialize, Serialize};
@@ -26,8 +25,13 @@ pub async fn search_excel_file(
     path: PathBuf,
     file_number: u32,
     output_titles: Vec<String>,
-) -> impl IntoResponse {
+) -> Result<(Vec<Vec<String>>, Vec<String>), ExcelScraperError> {
     eprintln!("opening {:?}", &path);
+
+    let mut output_titles = output_titles;
+    output_titles.insert(0, "LAST MODIFIED".to_string());
+    output_titles.insert(1, "FILE NUMBER".to_string());
+    output_titles.insert(2, "FILE NAME".to_string());
 
     let metadata = fs::metadata(path.clone()).unwrap();
 
@@ -83,11 +87,16 @@ pub async fn search_excel_file(
             match try_join_all(process_futures).await {
                 Ok(_) => {
                     eprintln!("rows found: {:?}", found_rows.lock().unwrap());
+                    return Ok((
+                        found_rows.lock().unwrap().to_vec(),
+                        output_titles.lock().unwrap().to_vec(),
+                    ));
                 }
-                Err(_) => eprintln!("Something went wrong..."),
+                Err(_) => return Err(ExcelScraperError::UnableToSearchExcelFile),
             }
         }
     }
+    Err(ExcelScraperError::UnableToSearchExcelFile)
 }
 
 async fn process(

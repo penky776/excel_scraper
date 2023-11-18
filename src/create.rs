@@ -6,12 +6,12 @@ use std::{
 };
 
 use calamine::{DataType, Range};
+use chrono::{DateTime, Local};
 use rust_xlsxwriter::Workbook;
 
 pub fn construct_row_data(
     sheet: Arc<Range<DataType>>,
     found_rows: Arc<Mutex<Vec<Vec<String>>>>,
-    // find_data: Vec<Vec<Option<String>>>, // example: [[TITLE, title1], [DATA, data1]]
     cells_data_was_found_in: Vec<(u32, u32)>,
     output_titles: Arc<Mutex<Vec<String>>>,
     all_titles_range: Arc<Range<usize>>, // of current sheet
@@ -21,6 +21,9 @@ pub fn construct_row_data(
 ) {
     // collect all titles of the current sheet, in the order of the current sheet
     let mut all_titles = Vec::new();
+    all_titles.push("LAST MODIFIED".to_string());
+    all_titles.push("FILE NUMBER".to_string());
+    all_titles.push("FILE NAME".to_string());
     for i in all_titles_range.cells() {
         let title_cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
         let title = sheet.get_value(title_cell).unwrap().as_string();
@@ -28,15 +31,19 @@ pub fn construct_row_data(
         // title will never be None value so unwrap() can be used safely here
         all_titles.push(title.unwrap());
     }
+    eprintln!("all titles in current sheet: {:?}", all_titles);
 
     // add any additional titles to the output_titles vec
     let mut output_titles = output_titles.lock().unwrap();
+    eprintln!("output titles: {:?}", output_titles);
 
     for title in &all_titles {
         if !output_titles.contains(&title) {
             output_titles.push(title.to_string());
         }
     }
+
+    eprintln!("output titles after: {:?}", output_titles);
 
     // get row of the current table using the max width of the table
     // (row, column) is the format calamine uses
@@ -52,12 +59,30 @@ pub fn construct_row_data(
 
     let mut row_data: Vec<String> = Vec::new();
 
+    // Convert Arc<SystemTime> to relevant format
+    let datetime: DateTime<Local> = (*last_modified).into();
+    let formatted_time = datetime.format("%Y-%m-%d %H:%M:%S").to_string();
+
+    row_data.push(formatted_time);
+    row_data.push(file_number.to_string());
+
+    // TODO: serial number and file number - serial number
+
+    row_data.push(path.file_name().unwrap().to_str().unwrap().to_string());
+
     let mut i = 0;
     while i <= last_column_number {
         let data = sheet.get_value((row_number, i));
         eprintln!("data {:?}", data);
         match data {
-            Some(val) => row_data.push(val.as_string().unwrap()),
+            Some(val) => {
+                if val == &DataType::Empty {
+                    row_data.push("".to_string())
+                } else {
+                    row_data.push(val.as_string().unwrap())
+                }
+            }
+
             None => {
                 row_data.push("".to_string());
             }
@@ -69,21 +94,6 @@ pub fn construct_row_data(
 
     // construct row in pre-defined format
     let mut output_row: Vec<String> = Vec::new();
-    // Convert Arc<SystemTime> to a string
-    let last_modified = match Arc::try_unwrap(last_modified) {
-        Ok(sys_time) => match sys_time.duration_since(SystemTime::UNIX_EPOCH) {
-            Ok(duration) => duration.as_secs().to_string(),
-            Err(_) => "ERROR".to_string(),
-        },
-        Err(_) => "ERROR".to_string(),
-    };
-
-    output_row.push(last_modified);
-    output_row.push(file_number.to_string());
-
-    // TODO: serial number and file number - serial number
-
-    output_row.push(path.file_name().unwrap().to_str().unwrap().to_string());
 
     let mut output_titles_to_indices = HashMap::new();
 
@@ -91,11 +101,17 @@ pub fn construct_row_data(
         output_titles_to_indices.insert(output_title.to_string(), index);
     }
 
-    let mut output_row_data = reorder_data(row_data.clone(), all_titles, output_titles_to_indices);
+    let mut output_row_data = reorder_data(
+        row_data.clone(),
+        output_titles.len(),
+        all_titles,
+        output_titles_to_indices,
+    );
+
+    eprintln!("output row data: {:?}", output_row_data);
     output_row.append(&mut output_row_data);
 
     eprintln!("row data: {:?}", row_data);
-    eprintln!("output row data: {:?}", output_row_data);
     eprintln!("output row: {:?}", output_row);
 
     // add to found_rows
@@ -105,15 +121,16 @@ pub fn construct_row_data(
 }
 
 fn reorder_data(
-    data: Vec<String>,
+    row_data: Vec<String>,
+    output_titles_len: usize,
     current_titles_order: Vec<String>,
     output_titles_to_indices: HashMap<String, usize>,
 ) -> Vec<String> {
-    let mut reordered_data = vec!["".to_string(); current_titles_order.len()]; // Create a new empty vector with the same length as the titles_order
+    let mut reordered_data = vec!["".to_string(); output_titles_len];
 
     for (index, title) in current_titles_order.iter().enumerate() {
         if let Some(&data_index) = output_titles_to_indices.get(title) {
-            reordered_data[index] = data[data_index].clone(); // Copy the corresponding data to the reordered vector
+            reordered_data[index] = row_data[data_index].clone(); // Copy the corresponding data to the reordered vector
         }
     }
 
@@ -140,5 +157,6 @@ pub fn create_excel_file(rows: Vec<Vec<String>>) {
         row += 1;
     }
 
+    // TODO: generate appropriate filename
     workbook.save("output.xlsx").unwrap();
 }
