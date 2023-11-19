@@ -12,29 +12,44 @@
             <input type="text" readonly="readonly" name="dir_path" value="{{ dir_path }}">
         </label>
         <br>
+        <p>
+            <button id="add_new_condition" onclick="addNewCondition()">Add New Condition</button>
+        </p>
         <label id="generate_titles">
             {% for title in titles %}
             <input type="hidden" name="title" value="{{ title }}" readonly="readonly">
             {% endfor %}
         </label>
-        <br>
-        <label>
-            1
-            <input type="text" name="data" value="TITLE" readonly="readonly">
-            <input type="text" name="data" placeholder="Value">
 
-            <input type="text" name="data" value="DATA" readonly="readonly">
+        <div id="condition 1">
+            New Condition
+            <button id="add_new_field">Add New Field</button>
+            <button id="delete_condition">Delete Condition</button>
+            <br>
+            <select name="data">
+                {% for title in titles %}
+                <option value="{{ title }}">{{ title }}</option>
+                {% endfor %}
+            </select>
             <input type="text" name="data" placeholder="Value">
-        </label>
+        </div>
 
-        <br> <input type="hidden" name="data" value="[NEW_CONDITION]">
-
-        <label>
-            2
-            <input type="text" name="data" value="DATA" readonly="readonly">
+        <div id="condition 2">
+            <br><br> <input type="hidden" name="data" value="[NEW_CONDITION]">
+            New Condition
+            <button id="add_new_field">Add New Field</button>
+            <button id="delete_condition">Delete Condition</button>
+            <br>
+            <select name="data">
+                {% for title in titles %}
+                <option value="{{ title }}">{{ title }}</option>
+                {% endfor %}
+            </select>
             <input type="text" name="data" placeholder="Value">
-        </label>
-        <input type="submit" value="Submit">
+        </div>
+
+
+        <br><br><input type="submit" value="Search">
     </form>
     <script src="static/index.js"></script>
 </body>

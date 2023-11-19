@@ -26,3 +26,8 @@ form.addEventListener('submit', (evt) => {
     };
     xhr.send();
 });
+
+
+function addNewCondition() {
+    // TODO
+}
