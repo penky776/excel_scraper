@@ -6,6 +6,21 @@
 </head>
 
 <body>
+    <div class="new_condition" hidden>
+        <br><br> <input type="hidden" name="data" value="[NEW_CONDITION]">
+        New Condition
+        <button type="button" class="add_new_field" onclick="addNewField(this)">Add New Field</button>
+        <button type="button" class="delete_condition">Delete Condition</button>
+        <br>
+        <div class="new_field">
+            <select name="data">
+                {% for title in titles %}
+                <option value="{{ title }}">{{ title }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="data" placeholder="Value">
+        </div>
+    </div>
 
     <form action="/" method="post" id="scrape_excel">
         <label> Directory
@@ -13,7 +28,7 @@
         </label>
         <br>
         <p>
-            <button id="add_new_condition" onclick="addNewCondition()">Add New Condition</button>
+            <button type="button" id="add_new_condition" onclick="addNewCondition()">Add New Condition</button>
         </p>
         <label id="generate_titles">
             {% for title in titles %}
@@ -21,33 +36,22 @@
             {% endfor %}
         </label>
 
-        <div id="condition 1">
-            New Condition
-            <button id="add_new_field">Add New Field</button>
-            <button id="delete_condition">Delete Condition</button>
-            <br>
-            <select name="data">
-                {% for title in titles %}
-                <option value="{{ title }}">{{ title }}</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="data" placeholder="Value">
+        <div id="conditions">
+            <div class="new_condition">
+                New Condition
+                <button type="button" class="add_new_field" onclick="addNewField(this)">Add New Field</button>
+                <button type="button" class="delete_condition">Delete Condition</button>
+                <br>
+                <div class="new_field">
+                    <select name="data">
+                        {% for title in titles %}
+                        <option value="{{ title }}">{{ title }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="data" placeholder="Value">
+                </div>
+            </div>
         </div>
-
-        <div id="condition 2">
-            <br><br> <input type="hidden" name="data" value="[NEW_CONDITION]">
-            New Condition
-            <button id="add_new_field">Add New Field</button>
-            <button id="delete_condition">Delete Condition</button>
-            <br>
-            <select name="data">
-                {% for title in titles %}
-                <option value="{{ title }}">{{ title }}</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="data" placeholder="Value">
-        </div>
-
 
         <br><br><input type="submit" value="Search">
     </form>

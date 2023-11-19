@@ -29,5 +29,19 @@ form.addEventListener('submit', (evt) => {
 
 
 function addNewCondition() {
-    // TODO
+    const originalConditions = document.querySelector(".new_condition");
+    const conditions = document.getElementById("conditions");
+
+    const clonedContent = originalConditions.cloneNode(true);
+    clonedContent.removeAttribute("hidden");
+
+    conditions.appendChild(clonedContent);
+}
+
+function addNewField(button) {
+    const originalField = document.querySelector(".new_field");
+    const clonedContent = originalField.cloneNode(true);
+
+    const parentDiv = button.parentElement;
+    parentDiv.appendChild(clonedContent);
 }
