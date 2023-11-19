@@ -2,7 +2,8 @@ use axum::{
     routing::{get, post},
     Router,
 };
-use handler::{genrate_index, home, scrape_excel};
+use handler::{generate_index, index, scrape_excel};
+use tower_http::services::ServeDir;
 
 mod create;
 mod error;
@@ -13,8 +14,9 @@ mod handler;
 async fn main() {
     // build our application with multiple routes
     let app = Router::new()
-        .route("/", get(home))
-        .route("/genrate_index", post(genrate_index))
+        .route("/", get(index))
+        .nest_service("/static", ServeDir::new("assets/static"))
+        .route("/generate_index", post(generate_index))
         .route("/scrape_excel", post(scrape_excel));
 
     // run it with hyper on localhost:3000

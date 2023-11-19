@@ -12,6 +12,11 @@ use tokio::sync::mpsc::{channel, Sender};
 
 use crate::{create::construct_row_data, error::ExcelScraperError};
 
+#[derive(Deserialize, Serialize)]
+pub struct IndexData {
+    pub dir_path: String,
+}
+
 #[derive(Deserialize, Clone, Serialize)]
 pub struct ExcelData {
     #[serde(rename = "data")]
@@ -26,8 +31,6 @@ pub async fn search_excel_file(
     file_number: u32,
     output_titles: Vec<String>,
 ) -> Result<(Vec<Vec<String>>, Vec<String>), ExcelScraperError> {
-    eprintln!("opening {:?}", &path);
-
     let mut output_titles = output_titles;
     output_titles.insert(0, "LAST MODIFIED".to_string());
     output_titles.insert(1, "FILE NUMBER".to_string());
@@ -41,6 +44,7 @@ pub async fn search_excel_file(
         SystemTime::now() // this is an error
     };
 
+    eprintln!("opening {:?}", &path);
     let mut excel: Xlsx<_> = open_workbook(path.clone()).unwrap();
 
     // configure rows

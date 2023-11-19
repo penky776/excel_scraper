@@ -1,18 +1,90 @@
-use axum::response::{Html, IntoResponse};
+use askama::Template;
+use axum::{
+    response::{Html, IntoResponse},
+    Form,
+};
 use axum_extra::extract::Query;
+use calamine::{open_workbook, Range, Reader, Xlsx};
 use walkdir::WalkDir;
 
 use crate::{
     create::create_excel_file,
-    find::{search_excel_file, ExcelData},
+    find::{check_if_missing_title, search_excel_file, ExcelData, IndexData},
 };
 
-pub async fn home() -> Html<&'static str> {
-    return Html(std::include_str!("../assets/home.html"));
+pub async fn index() -> Html<&'static str> {
+    return Html(std::include_str!("../assets/index.html"));
 }
 
-pub async fn genrate_index() {
-    // TODO
+#[derive(Template)]
+#[template(path = "template.html")]
+struct MyTemplate<'a> {
+    titles: Vec<&'a str>,
+    dir_path: &'a str,
+}
+
+pub async fn generate_index(Form(dir_path): Form<IndexData>) -> impl IntoResponse {
+    let dir_path = dir_path.dir_path;
+
+    let mut highest_row_number = 0;
+    let mut sheet_with_the_highest_row_number = Vec::new();
+    let mut title_range_of_path_with_highest_row_number: ((u32, u32), (u32, u32)) =
+        ((0, 0), (0, 0));
+
+    for entry in WalkDir::new(dir_path.clone()) {
+        if let Ok(entry) = entry {
+            if entry.path().is_file() {
+                if let Some(extension) = entry.path().extension() {
+                    let extension_str = extension.to_str().unwrap_or("");
+                    if extension_str == "xls" || extension_str == "xlsx" {
+                        let path = entry.path().to_path_buf();
+
+                        let mut excel: Xlsx<_> = open_workbook(path.clone()).unwrap();
+
+                        if let Some(Ok(sheet)) = excel.worksheet_range_at(0) {
+                            if let Ok(title_range) = check_if_missing_title(sheet.clone()) {
+                                // (row, column)
+                                let bottom_right = sheet.end().unwrap();
+                                if bottom_right.0 > highest_row_number {
+                                    highest_row_number = bottom_right.0;
+                                    sheet_with_the_highest_row_number.push(sheet);
+                                    title_range_of_path_with_highest_row_number = title_range;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let all_titles_range = Range::<usize>::new(
+        title_range_of_path_with_highest_row_number.0,
+        title_range_of_path_with_highest_row_number.1,
+    );
+
+    let mut all_titles = Vec::new();
+
+    for i in all_titles_range.cells() {
+        let title_cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
+        let title = sheet_with_the_highest_row_number
+            .last()
+            .unwrap()
+            .get_value(title_cell)
+            .unwrap()
+            .as_string();
+
+        all_titles.push(title.unwrap());
+    }
+
+    let borrowed_titles = all_titles.iter().map(|s| s.as_str()).collect();
+
+    let template = MyTemplate {
+        titles: borrowed_titles,
+        dir_path: dir_path.as_str(),
+    };
+
+    Html(template.render().unwrap())
 }
 
 pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoResponse {

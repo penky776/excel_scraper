@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Home</title>
+</head>
+
+<body>
+
+    <form action="/" method="post" id="scrape_excel">
+        <label> Directory
+            <input type="text" readonly="readonly" name="dir_path" value="{{ dir_path }}">
+        </label>
+        <br>
+        <label id="generate_titles">
+            {% for title in titles %}
+            <input type="hidden" name="title" value="{{ title }}" readonly="readonly">
+            {% endfor %}
+        </label>
+        <br>
+        <label>
+            1
+            <input type="text" name="data" value="TITLE" readonly="readonly">
+            <input type="text" name="data" placeholder="Value">
+
+            <input type="text" name="data" value="DATA" readonly="readonly">
+            <input type="text" name="data" placeholder="Value">
+        </label>
+
+        <br> <input type="hidden" name="data" value="[NEW_CONDITION]">
+
+        <label>
+            2
+            <input type="text" name="data" value="DATA" readonly="readonly">
+            <input type="text" name="data" placeholder="Value">
+        </label>
+        <input type="submit" value="Submit">
+    </form>
+    <script src="static/index.js"></script>
+</body>
+
+</html>
