@@ -3,6 +3,8 @@ use axum::{
     Router,
 };
 use handler::{generate_index, index, scrape_excel};
+use log::{info, LevelFilter};
+
 use tower_http::services::ServeDir;
 
 mod create;
@@ -12,6 +14,8 @@ mod handler;
 
 #[tokio::main]
 async fn main() {
+    env_logger::builder().filter_level(LevelFilter::Info).init();
+
     // build our application with multiple routes
     let app = Router::new()
         .route("/", get(index))
@@ -24,4 +28,6 @@ async fn main() {
         .serve(app.into_make_service())
         .await
         .unwrap();
+
+    info!("Server started");
 }

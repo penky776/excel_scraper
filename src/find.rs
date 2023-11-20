@@ -1,5 +1,6 @@
 use calamine::{open_workbook, DataType, Range, Reader, Xlsx};
 use futures::future::try_join_all;
+use log::info;
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -44,7 +45,7 @@ pub async fn search_excel_file(
         SystemTime::now() // this is an error
     };
 
-    eprintln!("opening {:?}", &path);
+    info!("opening {:?}", &path);
     let mut excel: Xlsx<_> = open_workbook(path.clone()).unwrap();
 
     // configure rows
@@ -59,7 +60,7 @@ pub async fn search_excel_file(
     let find_rows: Vec<Vec<Vec<Option<String>>>> =
         configure_find_rows_data_into_format(modified_rows);
 
-    eprintln!("find rows with: {:?}", find_rows);
+    info!("find rows with: {:?}", find_rows);
 
     if let Some(Ok(sheet)) = excel.worksheet_range_at(0) {
         if let Ok(titles_range) = check_if_missing_title(sheet.clone()) {
@@ -90,7 +91,7 @@ pub async fn search_excel_file(
 
             match try_join_all(process_futures).await {
                 Ok(_) => {
-                    eprintln!("rows found: {:?}", found_rows.lock().unwrap());
+                    info!("rows found: {:?}", found_rows.lock().unwrap());
                     return Ok((
                         found_rows.lock().unwrap().to_vec(),
                         output_titles.lock().unwrap().to_vec(),
@@ -152,7 +153,7 @@ fn scheduler(
             let title_cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
             let title = sheet.get_value(title_cell).unwrap().as_string();
 
-            eprintln!("{:?} = {:?}?", title, data[0]);
+            info!("{:?} = {:?}?", title, data[0]);
             if title == data[0] {
                 let find_data_in_column = find_data_in_column(
                     title_cell,
@@ -174,7 +175,7 @@ fn scheduler(
     }
     // if return is not called here that means the row analysed with the conditions set is present in the current sheet
     // hence, construct row data and assign to the mutex here
-    eprintln!("cells data was found in: {:?}", cells_data_was_found_in);
+    info!("cells data was found in: {:?}", cells_data_was_found_in);
 
     construct_row_data(
         sheet,
@@ -259,14 +260,14 @@ pub fn check_if_missing_title(
     // (row, column)
     let top_right = (top_left.0, bottom_right.1);
 
-    eprintln!("top_right: {:?}", top_right);
-    eprintln!("top_left: {:?}", top_left);
-    eprintln!("bottom_right: {:?}", bottom_right);
-    eprintln!("Range for title cells: [{:?}, {:?}]", top_left, top_right);
+    info!("top_right: {:?}", top_right);
+    info!("top_left: {:?}", top_left);
+    info!("bottom_right: {:?}", bottom_right);
+    info!("Range for title cells: [{:?}, {:?}]", top_left, top_right);
 
     for i in Range::<usize>::new(top_left, top_right).cells() {
         let cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
-        eprintln!("{:?}", cell);
+        info!("{:?}", cell);
 
         //  check if title field cell is empty
         if sheet.get_value(cell) == Some(&DataType::Empty) {

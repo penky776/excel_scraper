@@ -7,6 +7,7 @@ use std::{
 
 use calamine::{DataType, Range};
 use chrono::{DateTime, Local};
+use log::info;
 use rust_xlsxwriter::Workbook;
 
 pub fn construct_row_data(
@@ -31,19 +32,10 @@ pub fn construct_row_data(
         // title will never be None value so unwrap() can be used safely here
         all_titles.push(title.unwrap());
     }
-    eprintln!("all titles in current sheet: {:?}", all_titles);
+    info!("all titles in current sheet: {:?}", all_titles);
 
-    // add any additional titles to the output_titles vec
-    let mut output_titles = output_titles.lock().unwrap();
-    eprintln!("output titles: {:?}", output_titles);
-
-    for title in &all_titles {
-        if !output_titles.contains(&title) {
-            output_titles.push(title.to_string());
-        }
-    }
-
-    eprintln!("output titles after: {:?}", output_titles);
+    let output_titles = output_titles.lock().unwrap();
+    info!("output titles: {:?}", output_titles);
 
     // get row of the current table using the max width of the table
     // (row, column) is the format calamine uses
@@ -52,7 +44,7 @@ pub fn construct_row_data(
     let last_column_number = bottom_right.1;
 
     // so range should be (row_number, 0) to (row_number, last_column_number)
-    eprintln!(
+    info!(
         "range of row is ({:?}, 0) to ({:?}, {:?})",
         row_number, row_number, last_column_number
     );
@@ -73,7 +65,7 @@ pub fn construct_row_data(
     let mut i = 0;
     while i <= last_column_number {
         let data = sheet.get_value((row_number, i));
-        eprintln!("data {:?}", data);
+        info!("data {:?}", data);
         match data {
             Some(val) => {
                 if val == &DataType::Empty {
@@ -90,7 +82,7 @@ pub fn construct_row_data(
         i += 1;
     }
 
-    eprintln!("row_data {:?}", row_data);
+    info!("row_data {:?}", row_data);
 
     // construct row in pre-defined format
     let mut output_row: Vec<String> = Vec::new();
@@ -108,11 +100,11 @@ pub fn construct_row_data(
         output_titles_to_indices,
     );
 
-    eprintln!("output row data: {:?}", output_row_data);
+    info!("output row data: {:?}", output_row_data);
     output_row.append(&mut output_row_data);
 
-    eprintln!("row data: {:?}", row_data);
-    eprintln!("output row: {:?}", output_row);
+    info!("row data: {:?}", row_data);
+    info!("output row: {:?}", output_row);
 
     // add to found_rows
     let mut found_rows = found_rows.lock().unwrap();
@@ -122,11 +114,11 @@ pub fn construct_row_data(
 
 fn reorder_data(
     row_data: Vec<String>,
-    output_titles_len: usize,
+    output_titles_len: usize, // cut this off later
     current_titles_order: Vec<String>,
     output_titles_to_indices: HashMap<String, usize>,
 ) -> Vec<String> {
-    let mut reordered_data = vec!["".to_string(); output_titles_len];
+    let mut reordered_data = vec!["".to_string(); row_data.len()];
 
     for (index, title) in current_titles_order.iter().enumerate() {
         if let Some(&data_index) = output_titles_to_indices.get(title) {

@@ -5,6 +5,7 @@ use axum::{
 };
 use axum_extra::extract::Query;
 use calamine::{open_workbook, Range, Reader, Xlsx};
+use log::{error, info};
 use walkdir::WalkDir;
 
 use crate::{
@@ -77,6 +78,41 @@ pub async fn generate_index(Form(dir_path): Form<IndexData>) -> impl IntoRespons
         all_titles.push(title.unwrap());
     }
 
+    // get additional titles
+
+    for entry in WalkDir::new(dir_path.clone()) {
+        if let Ok(entry) = entry {
+            if entry.path().is_file() {
+                if let Some(extension) = entry.path().extension() {
+                    let extension_str = extension.to_str().unwrap_or("");
+                    if extension_str == "xls" || extension_str == "xlsx" {
+                        let path = entry.path().to_path_buf();
+
+                        let mut excel: Xlsx<_> = open_workbook(path.clone()).unwrap();
+
+                        if let Some(Ok(sheet)) = excel.worksheet_range_at(0) {
+                            if let Ok(title_range) = check_if_missing_title(sheet.clone()) {
+                                let all_titles_additional =
+                                    Range::<usize>::new(title_range.0, title_range.1);
+                                for title in all_titles_additional.cells() {
+                                    let title_cell = (
+                                        u32::try_from(title.0).unwrap(),
+                                        u32::try_from(title.1).unwrap(),
+                                    );
+                                    let title_new =
+                                        sheet.get_value(title_cell).unwrap().as_string().unwrap();
+                                    if !all_titles.contains(&title_new) {
+                                        all_titles.push(title_new);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     let borrowed_titles = all_titles.iter().map(|s| s.as_str()).collect();
 
     let template = MyTemplate {
@@ -88,7 +124,7 @@ pub async fn generate_index(Form(dir_path): Form<IndexData>) -> impl IntoRespons
 }
 
 pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoResponse {
-    eprintln!("{:?}", excel_data.data);
+    info!("{:?}", excel_data.data);
 
     let mut file_number = 0;
 
@@ -103,7 +139,7 @@ pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoRespo
                 if let Some(extension) = entry.path().extension() {
                     let extension_str = extension.to_str().unwrap_or("");
                     if extension_str == "xls" || extension_str == "xlsx" {
-                        eprintln!("Searching excel file: {:?}", entry.path());
+                        info!("Searching excel file: {:?}", entry.path());
                         let path = entry.path().to_path_buf();
                         file_number += 1;
                         let rows_found = search_excel_file(
@@ -120,11 +156,11 @@ pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoRespo
                                 output_titles = val.1;
                             }
                             Err(_) => {
-                                eprintln!("Something went wrong...")
+                                error!("Something went wrong...")
                             }
                         }
                     } else {
-                        eprintln!("Ignoring non-Excel file: {:?}", entry.path());
+                        info!("Ignoring non-Excel file: {:?}", entry.path());
                     }
                 }
             }
@@ -132,6 +168,7 @@ pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoRespo
     }
 
     output_rows.insert(0, output_titles);
-    eprintln!("{:?}", output_rows);
+    info!("{:?}", output_rows);
+    info!("Generating output file...");
     create_excel_file(output_rows);
 }
