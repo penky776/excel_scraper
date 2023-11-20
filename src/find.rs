@@ -157,7 +157,7 @@ fn scheduler(
 
             info!("{:?} = {:?}?", title, data[0]);
             if title == data[0] {
-                let find_data_in_column = find_data_in_column(
+                let mut find_data_in_column = find_data_in_column(
                     title_cell,
                     last_row_number,
                     sheet.clone(),
@@ -165,7 +165,8 @@ fn scheduler(
                 );
                 match find_data_in_column.0 {
                     true => {
-                        cells_data_was_found_in.push(find_data_in_column.1);
+                        cells_data_was_found_in.append(&mut find_data_in_column.1);
+
                         continue 'find_data;
                     }
                     false => {
@@ -198,10 +199,11 @@ fn find_data_in_column(
     last_row_number: u32,
     sheet: Arc<Range<DataType>>,
     val_to_find: Option<String>,
-) -> (bool, (u32, u32)) {
+) -> (bool, Vec<(u32, u32)>) {
     // increment row position to go down the column
     let mut title_cell = title_cell;
     let mut cells_in_column = Vec::new();
+    let mut found = Vec::new();
 
     while title_cell.0 < last_row_number {
         title_cell.0 += 1; // Increment the row number
@@ -212,18 +214,22 @@ fn find_data_in_column(
         match sheet.get_value(*cell) {
             Some(val) => {
                 if val.as_string() == val_to_find {
-                    return (true, *cell);
+                    found.push(*cell);
                 }
             }
             None => {
                 if val_to_find == None {
-                    return (true, *cell);
+                    found.push(*cell);
                 }
             }
         }
     }
 
-    return (false, title_cell);
+    if found.len() != 0 {
+        return (true, found);
+    } else {
+        return (false, found);
+    }
 }
 
 pub fn configure_find_rows_data_into_format(
