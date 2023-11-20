@@ -45,3 +45,8 @@ function addNewField(button) {
     const parentDiv = button.parentElement;
     parentDiv.appendChild(clonedContent);
 }
+
+function deleteCondition(button) {
+    const parentDiv = button.parentElement;
+    parentDiv.remove();
+}

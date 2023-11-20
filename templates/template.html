@@ -10,7 +10,7 @@
         <br><br> <input type="hidden" name="data" value="[NEW_CONDITION]">
         New Condition
         <button type="button" class="add_new_field" onclick="addNewField(this)">Add New Field</button>
-        <button type="button" class="delete_condition">Delete Condition</button>
+        <button type="button" class="delete_condition" onclick="deleteCondition(this)">Delete Condition</button>
         <br>
         <div class="new_field">
             <select name="data">
@@ -37,20 +37,6 @@
         </label>
 
         <div id="conditions">
-            <div class="new_condition">
-                New Condition
-                <button type="button" class="add_new_field" onclick="addNewField(this)">Add New Field</button>
-                <button type="button" class="delete_condition">Delete Condition</button>
-                <br>
-                <div class="new_field">
-                    <select name="data">
-                        {% for title in titles %}
-                        <option value="{{ title }}">{{ title }}</option>
-                        {% endfor %}
-                    </select>
-                    <input type="text" name="data" placeholder="Value">
-                </div>
-            </div>
         </div>
 
         <br><br><input type="submit" value="Search">
