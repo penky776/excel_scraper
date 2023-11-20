@@ -10,8 +10,6 @@ use chrono::{DateTime, Datelike, Local, Timelike};
 use log::info;
 use rust_xlsxwriter::Workbook;
 
-use crate::main;
-
 pub fn construct_row_data(
     sheet: Arc<Range<DataType>>,
     found_rows: Arc<Mutex<Vec<Vec<String>>>>,
