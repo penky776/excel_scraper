@@ -35,7 +35,9 @@ pub async fn search_excel_file(
     let mut output_titles = output_titles;
     output_titles.insert(0, "LAST MODIFIED".to_string());
     output_titles.insert(1, "FILE NUMBER".to_string());
-    output_titles.insert(2, "FILE NAME".to_string());
+    output_titles.insert(2, "SERIAL NUMBER".to_string());
+    output_titles.insert(3, "FILE NUMBER - SERIAL NUMBER".to_string());
+    output_titles.insert(4, "FILE NAME".to_string());
 
     let metadata = fs::metadata(path.clone()).unwrap();
 

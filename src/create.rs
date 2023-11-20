@@ -24,6 +24,8 @@ pub fn construct_row_data(
     let mut all_titles = Vec::new();
     all_titles.push("LAST MODIFIED".to_string());
     all_titles.push("FILE NUMBER".to_string());
+    all_titles.push("SERIAL NUMBER".to_string());
+    all_titles.push("FILE NUMBER - SERIAL NUMBER".to_string());
     all_titles.push("FILE NAME".to_string());
     for i in all_titles_range.cells() {
         let title_cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
@@ -56,9 +58,16 @@ pub fn construct_row_data(
     let formatted_time = datetime.format("%Y-%m-%d %H:%M:%S").to_string();
 
     row_data.push(formatted_time);
+
+    // serial number and file number - serial number
+
     row_data.push(file_number.to_string());
 
-    // TODO: serial number and file number - serial number
+    let serial_number = row_number.to_string();
+    let file_number_to_serial_number = file_number.to_string() + "-" + &serial_number;
+
+    row_data.push(serial_number);
+    row_data.push(file_number_to_serial_number);
 
     row_data.push(path.file_name().unwrap().to_str().unwrap().to_string());
 
@@ -93,12 +102,7 @@ pub fn construct_row_data(
         output_titles_to_indices.insert(output_title.to_string(), index);
     }
 
-    let mut output_row_data = reorder_data(
-        row_data.clone(),
-        output_titles.len(),
-        all_titles,
-        output_titles_to_indices,
-    );
+    let mut output_row_data = reorder_data(row_data.clone(), all_titles, output_titles_to_indices);
 
     info!("output row data: {:?}", output_row_data);
     output_row.append(&mut output_row_data);
@@ -114,7 +118,6 @@ pub fn construct_row_data(
 
 fn reorder_data(
     row_data: Vec<String>,
-    output_titles_len: usize, // cut this off later
     current_titles_order: Vec<String>,
     output_titles_to_indices: HashMap<String, usize>,
 ) -> Vec<String> {
