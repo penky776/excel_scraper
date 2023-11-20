@@ -6,9 +6,11 @@ use std::{
 };
 
 use calamine::{DataType, Range};
-use chrono::{DateTime, Local};
+use chrono::{DateTime, Datelike, Local, Timelike};
 use log::info;
 use rust_xlsxwriter::Workbook;
+
+use crate::main;
 
 pub fn construct_row_data(
     sheet: Arc<Range<DataType>>,
@@ -64,7 +66,7 @@ pub fn construct_row_data(
 
         row_data.push(file_number.to_string());
 
-        // TODO: fix
+        // assign temporary values to fix later
         let serial_number = row_number.to_string();
         let file_number_to_serial_number = file_number.to_string() + "-" + &serial_number;
 
@@ -141,17 +143,55 @@ fn reorder_data(
     reordered_data
 }
 
-pub fn create_excel_file(rows: Vec<Vec<String>>) {
+pub fn create_excel_file(mut rows: Vec<Vec<String>>) {
     let mut workbook = Workbook::new();
 
     // Add a worksheet to the workbook.
     let worksheet = workbook.add_worksheet();
 
+    let main_filename = &rows[1][4];
+    info!("main filename is {:?}", main_filename);
+
+    let local_time = Local::now();
+    let formatted_time = format!(
+        "{:02}{:02}{:02}{:02}",
+        local_time.month(),
+        local_time.day(),
+        local_time.hour(),
+        local_time.minute()
+    );
+
+    let output_filename = main_filename
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .to_owned()
+        + " INDEX - "
+        + &formatted_time
+        + ".xlsx";
+
     let mut n = 0;
     let mut row = 0;
 
-    for data in rows.iter() {
+    let mut serial_number = 1;
+    let mut iteration = 0;
+
+    for data in rows.iter_mut() {
         while n < data.len() {
+            if n == 2 {
+                if iteration == 0 {
+                    data[n] = "SERIAL NUMBER".to_string();
+                    iteration += 1;
+                } else {
+                    data[n] = serial_number.to_string();
+                    serial_number += 1;
+                }
+            }
+
+            if n == 3 {
+                data[n] = data[1].clone() + "-" + &data[2];
+            }
+
             worksheet
                 .write(row, n.try_into().unwrap(), data[n].clone())
                 .unwrap();
@@ -161,6 +201,5 @@ pub fn create_excel_file(rows: Vec<Vec<String>>) {
         row += 1;
     }
 
-    // TODO: generate appropriate filename
-    workbook.save("output.xlsx").unwrap();
+    workbook.save(output_filename).unwrap();
 }
