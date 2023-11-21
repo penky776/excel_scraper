@@ -11,7 +11,7 @@ use std::{
 };
 use tokio::sync::mpsc::{channel, Sender};
 
-use crate::{create::construct_row_data, error::ExcelScraperError, find};
+use crate::{create::construct_row_data, error::ExcelScraperError};
 
 #[derive(Deserialize, Serialize)]
 pub struct IndexData {
@@ -153,12 +153,12 @@ fn scheduler(
     let mut cells_data_was_found_in = Vec::new();
 
     'find_data: for data in find_data.iter() {
-        for i in all_titles.cells() {
+        'title: for i in all_titles.cells() {
             let title_cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
             let title = sheet.get_value(title_cell).unwrap().as_string();
 
             info!("{:?} = {:?}?", title, data[0]);
-            // TODO: handle condition for not unknown as well
+
             if data[0] != Some("UNKNOWN".to_string()) {
                 if title == data[0] {
                     let mut find_data_in_column = find_data_in_column(
@@ -176,6 +176,23 @@ fn scheduler(
                         false => {
                             return;
                         }
+                    }
+                }
+            } else {
+                let mut find_data_in_column = find_data_in_column(
+                    title_cell,
+                    last_row_number,
+                    sheet.clone(),
+                    data[1].clone(),
+                );
+                match find_data_in_column.0 {
+                    true => {
+                        cells_data_was_found_in.append(&mut find_data_in_column.1);
+
+                        continue 'title;
+                    }
+                    false => {
+                        continue 'title;
                     }
                 }
             }
