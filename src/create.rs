@@ -13,14 +13,14 @@ use rust_xlsxwriter::Workbook;
 pub fn construct_row_data(
     sheet: Arc<Range<DataType>>,
     found_rows: Arc<Mutex<Vec<Vec<String>>>>,
-    cells_data_was_found_in: Vec<(u32, u32)>,
+    row_numbers: Vec<(u32)>,
     output_titles: Arc<Mutex<Vec<String>>>,
     all_titles_range: Arc<Range<usize>>, // of current sheet
     file_number: Arc<u32>,
     last_modified: Arc<SystemTime>,
     path: Arc<PathBuf>,
 ) {
-    for cell_data_found_in in cells_data_was_found_in.iter() {
+    for row_number in row_numbers.iter() {
         // collect all titles of the current sheet, in the order of the current sheet
         let mut all_titles = Vec::new();
         all_titles.push("LAST MODIFIED".to_string());
@@ -42,7 +42,7 @@ pub fn construct_row_data(
 
         // get row of the current table using the max width of the table
         // (row, column) is the format calamine uses
-        let row_number = cell_data_found_in.0;
+
         let bottom_right = sheet.end().unwrap();
         let last_column_number = bottom_right.1;
 
@@ -75,7 +75,7 @@ pub fn construct_row_data(
 
         let mut i = 0;
         while i <= (output_titles.len() - 1) {
-            let data = sheet.get_value((row_number, i.try_into().unwrap()));
+            let data = sheet.get_value((*row_number, i.try_into().unwrap()));
             info!("data {:?}", data);
             match data {
                 Some(val) => {

@@ -11,7 +11,7 @@ use std::{
 };
 use tokio::sync::mpsc::{channel, Sender};
 
-use crate::{create::construct_row_data, error::ExcelScraperError};
+use crate::{create::construct_row_data, error::ExcelScraperError, find};
 
 #[derive(Deserialize, Serialize)]
 pub struct IndexData {
@@ -57,12 +57,14 @@ pub async fn search_excel_file(
         .collect();
 
     // Example
-    // [[[TITLE, title1], [DATA, data1]], [[TITLE, title2]]]
+    // [[[TITLE, title1], [DATA, data1]], [[TITLE2, title2]]]
     // Find rows with both TITLE is title1 AND DATA is data1, and find rows with TITLE is title2
     let find_rows: Vec<Vec<Vec<Option<String>>>> =
         configure_find_rows_data_into_format(modified_rows);
 
     info!("find rows with: {:?}", find_rows);
+
+    // checked to here
 
     if let Some(Ok(sheet)) = excel.worksheet_range_at(0) {
         if let Ok(titles_range) = check_if_missing_title(sheet.clone()) {
@@ -156,34 +158,42 @@ fn scheduler(
             let title = sheet.get_value(title_cell).unwrap().as_string();
 
             info!("{:?} = {:?}?", title, data[0]);
-            if title == data[0] {
-                let mut find_data_in_column = find_data_in_column(
-                    title_cell,
-                    last_row_number,
-                    sheet.clone(),
-                    data[1].clone(),
-                );
-                match find_data_in_column.0 {
-                    true => {
-                        cells_data_was_found_in.append(&mut find_data_in_column.1);
+            // TODO: handle condition for not unknown as well
+            if data[0] != Some("UNKNOWN".to_string()) {
+                if title == data[0] {
+                    let mut find_data_in_column = find_data_in_column(
+                        title_cell,
+                        last_row_number,
+                        sheet.clone(),
+                        data[1].clone(),
+                    );
+                    match find_data_in_column.0 {
+                        true => {
+                            cells_data_was_found_in.append(&mut find_data_in_column.1);
 
-                        continue 'find_data;
-                    }
-                    false => {
-                        return;
+                            continue 'find_data;
+                        }
+                        false => {
+                            return;
+                        }
                     }
                 }
             }
         }
     }
+
+    info!("cells data was found in: {:?}", cells_data_was_found_in);
+
+    let row_numbers = get_row_numbers_with_count(&cells_data_was_found_in, find_data.len());
+    info!("row numbers that are valid: {:?}", row_numbers);
+
     // if return is not called here that means the row analysed with the conditions set is present in the current sheet
     // hence, construct row data and assign to the mutex here
-    info!("cells data was found in: {:?}", cells_data_was_found_in);
 
     construct_row_data(
         sheet,
         found_rows,
-        cells_data_was_found_in,
+        row_numbers,
         output_titles,
         all_titles,
         file_number,
@@ -192,6 +202,23 @@ fn scheduler(
     );
 
     tx.blocking_send(()).unwrap();
+}
+
+fn get_row_numbers_with_count(coordinates: &[(u32, u32)], count: usize) -> Vec<u32> {
+    let mut x_counts = std::collections::HashMap::new();
+
+    for &(x, _) in coordinates {
+        *x_counts.entry(x).or_insert(0) += 1;
+    }
+
+    let mut result = Vec::new();
+    for (&x, &occurrences) in &x_counts {
+        if occurrences == count {
+            result.push(x);
+        }
+    }
+
+    result
 }
 
 fn find_data_in_column(

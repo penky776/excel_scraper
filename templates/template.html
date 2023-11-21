@@ -13,7 +13,9 @@
         <button type="button" class="delete_condition" onclick="deleteCondition(this)">Delete Condition</button>
         <br>
         <div class="new_field">
+
             <select name="data">
+                <!-- <option value="UNKNOWN">UNKNOWN</option> -->
                 {% for title in titles %}
                 <option value="{{ title }}">{{ title }}</option>
                 {% endfor %}
