@@ -64,8 +64,6 @@ pub async fn search_excel_file(
 
     info!("find rows with: {:?}", find_rows);
 
-    // checked to here
-
     if let Some(Ok(sheet)) = excel.worksheet_range_at(0) {
         if let Ok(titles_range) = check_if_missing_title(sheet.clone()) {
             let found_rows: Arc<Mutex<Vec<Vec<String>>>> = Arc::new(Mutex::new(Vec::new()));

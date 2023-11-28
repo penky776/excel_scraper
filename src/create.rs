@@ -182,21 +182,8 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>) {
     let mut n = 0;
     let mut row = 0;
 
-    let mut serial_number = 1;
-    let mut iteration = 0;
-
     for data in rows.iter_mut() {
         while n < data.len() {
-            if n == 2 {
-                if iteration == 0 {
-                    data[n] = "SERIAL NUMBER".to_string();
-                    iteration += 1;
-                } else {
-                    data[n] = serial_number.to_string();
-                    serial_number += 1;
-                }
-            }
-
             if n == 3 {
                 data[n] = data[1].clone() + "-" + &data[2];
             }
