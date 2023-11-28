@@ -75,7 +75,7 @@ pub async fn generate_index(Form(dir_path): Form<IndexData>) -> impl IntoRespons
             .unwrap()
             .as_string();
 
-        all_titles.push(title.unwrap());
+        all_titles.push(title.unwrap().replace("\r", "").replace("\n", ""));
     }
 
     // get additional titles
@@ -101,8 +101,11 @@ pub async fn generate_index(Form(dir_path): Form<IndexData>) -> impl IntoRespons
                                     );
                                     let title_new =
                                         sheet.get_value(title_cell).unwrap().as_string().unwrap();
-                                    if !all_titles.contains(&title_new) {
-                                        all_titles.push(title_new);
+                                    if !all_titles
+                                        .contains(&title_new.replace("\r", "").replace("\n", ""))
+                                    {
+                                        all_titles
+                                            .push(title_new.replace("\r", "").replace("\n", ""));
                                     }
                                 }
                             }

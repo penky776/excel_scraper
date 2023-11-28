@@ -35,10 +35,25 @@ pub fn construct_row_data(
             // title will never be None value so unwrap() can be used safely here
             all_titles.push(title.unwrap());
         }
+        all_titles.iter_mut().for_each(|s| {
+            *s = s.replace("\r", "").replace("\n", "");
+        });
         info!("all titles in current sheet: {:?}", all_titles);
 
-        let output_titles = output_titles.lock().unwrap();
+        let mut output_titles = output_titles.lock().unwrap();
+        output_titles.iter_mut().for_each(|s| {
+            *s = s.replace("\r", "").replace("\n", "");
+        });
         info!("output titles: {:?}", output_titles);
+
+        // add output tiles that arent in current sheet to all_titles
+        for i in output_titles.iter() {
+            if !all_titles.contains(i) {
+                all_titles.push(i.to_string());
+            }
+        }
+
+        info!("updated titles in wrong order: {:?}", all_titles);
 
         // get row of the current table using the max width of the table
         // (row, column) is the format calamine uses
@@ -93,8 +108,6 @@ pub fn construct_row_data(
             i += 1;
         }
 
-        info!("row_data {:?}", row_data);
-
         // construct row in pre-defined format
         let mut output_row: Vec<String> = Vec::new();
 
@@ -104,12 +117,8 @@ pub fn construct_row_data(
             output_titles_to_indices.insert(output_title.to_string(), index);
         }
 
-        let mut output_row_data = reorder_data(
-            row_data.clone(),
-            output_titles.len(),
-            all_titles,
-            output_titles_to_indices,
-        );
+        let mut output_row_data =
+            reorder_data(row_data.clone(), all_titles, output_titles_to_indices);
 
         info!("output row data: {:?}", output_row_data);
         output_row.append(&mut output_row_data);
@@ -126,15 +135,17 @@ pub fn construct_row_data(
 
 fn reorder_data(
     row_data: Vec<String>,
-    output_titles_len: usize,
     current_titles_order: Vec<String>,
     output_titles_to_indices: HashMap<String, usize>,
 ) -> Vec<String> {
-    let mut reordered_data = vec!["".to_string(); output_titles_len];
+    let mut reordered_data = vec!["".to_string(); current_titles_order.len()];
+    info!("reordered_data initially is {:?}", reordered_data);
 
     for (index, title) in current_titles_order.iter().enumerate() {
         if let Some(&data_index) = output_titles_to_indices.get(title) {
-            reordered_data[index] = row_data[data_index].clone(); // Copy the corresponding data to the reordered vector
+            reordered_data[data_index] = row_data[index].clone(); // Copy the corresponding data to the reordered vector
+
+            info!("update reordered_data {:?}", reordered_data);
         }
     }
 

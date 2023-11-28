@@ -152,6 +152,7 @@ fn scheduler(
 
     let mut cells_data_was_found_in = Vec::new();
 
+    // for each data in find_data, check with all the possible titles
     'find_data: for data in find_data.iter() {
         'title: for i in all_titles.cells() {
             let title_cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
@@ -178,7 +179,9 @@ fn scheduler(
                         }
                     }
                 }
-            } else {
+            }
+            // if we don't know the title
+            else {
                 let mut find_data_in_column = find_data_in_column(
                     title_cell,
                     last_row_number,
@@ -189,7 +192,7 @@ fn scheduler(
                     true => {
                         cells_data_was_found_in.append(&mut find_data_in_column.1);
 
-                        continue 'title;
+                        continue 'find_data;
                     }
                     false => {
                         continue 'title;
