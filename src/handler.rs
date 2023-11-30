@@ -1,14 +1,17 @@
-use std::{fs, io::Write, path::Path};
+use std::{
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+};
 
 use askama::Template;
 use axum::{
-    extract::Multipart,
+    extract::{Multipart, State},
     response::{Html, IntoResponse},
 };
 use axum_extra::extract::Query;
 use calamine::{open_workbook, Range, Reader, Xlsx};
 use log::{error, info};
-use tempfile::tempdir;
 use walkdir::WalkDir;
 
 use crate::{
@@ -26,15 +29,19 @@ struct MyTemplate<'a> {
     titles: Vec<&'a str>,
 }
 
-pub async fn upload(mut payload: Multipart) -> impl IntoResponse {
-    // Create a temporary directory to store uploaded files
-    let temp_dir = tempdir().expect("Failed to create temp directory");
+pub async fn upload(
+    State(state_original): State<PathBuf>,
+    mut payload: Multipart,
+) -> impl IntoResponse {
+    info!("{:?}", state_original.clone());
 
     while let Some(field) = payload.next_field().await.unwrap() {
         let mut field = field;
 
         let file_name = field.file_name().unwrap_or("file.xlsx");
-        let file_path = temp_dir.path().join(file_name);
+        let file_path = state_original.clone().join(file_name);
+
+        info!("{:?}", file_path);
 
         // Write the file to the temporary directory
         let mut file = fs::File::create(&file_path).unwrap();
@@ -44,10 +51,7 @@ pub async fn upload(mut payload: Multipart) -> impl IntoResponse {
             file.write_all(&data).unwrap();
         }
     }
-
-    let temp_path = temp_dir.path();
-
-    return generate_index_temp(temp_path);
+    return generate_index_temp(&state_original.clone());
 }
 
 pub fn generate_index_temp(path: &Path) -> impl IntoResponse {
@@ -149,7 +153,12 @@ pub fn generate_index_temp(path: &Path) -> impl IntoResponse {
     return Html(template.render().unwrap());
 }
 
-pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoResponse {
+pub async fn scrape_excel(
+    State(state_original): State<PathBuf>,
+    Query(excel_data): Query<ExcelData>,
+) -> impl IntoResponse {
+    let temp_path = state_original;
+
     info!("{:?}", excel_data.data);
 
     let mut file_number = 0;
@@ -158,7 +167,7 @@ pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoRespo
 
     let mut output_titles: Vec<String> = Vec::new();
 
-    for entry in WalkDir::new(excel_data.dir_path.clone()) {
+    for entry in WalkDir::new(temp_path) {
         if let Ok(entry) = entry {
             // Check if the file has a valid extension
             if entry.path().is_file() {
