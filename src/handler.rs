@@ -1,22 +1,25 @@
-use std::{
-    fs,
-    io::Write,
-    path::{Path, PathBuf},
-};
+use std::{fs, io::Write, path::PathBuf};
 
 use askama::Template;
 use axum::{
+    debug_handler,
     extract::{Multipart, State},
+    headers::Cookie,
+    http::{Response, StatusCode},
     response::{Html, IntoResponse},
+    TypedHeader,
 };
 use axum_extra::extract::Query;
 use calamine::{open_workbook, Range, Reader, Xlsx};
 use log::{error, info};
+use tempfile::TempDir;
+use uuid::Uuid;
 use walkdir::WalkDir;
 
 use crate::{
     create::create_excel_file,
     find::{check_if_missing_title, search_excel_file, ExcelData},
+    AppState,
 };
 
 pub async fn index() -> Html<&'static str> {
@@ -29,17 +32,30 @@ struct MyTemplate<'a> {
     titles: Vec<&'a str>,
 }
 
+#[debug_handler]
 pub async fn upload(
-    State(state_original): State<PathBuf>,
+    State(state_original): State<AppState>,
     mut payload: Multipart,
 ) -> impl IntoResponse {
     info!("{:?}", state_original.clone());
+    let id = Uuid::new_v4();
+
+    let temp_dir = TempDir::new()
+        .expect("Failed to create temp dir")
+        .into_path()
+        .to_path_buf();
+
+    state_original
+        .state
+        .lock()
+        .unwrap()
+        .insert(id, temp_dir.clone());
 
     while let Some(field) = payload.next_field().await.unwrap() {
         let mut field = field;
 
         let file_name = field.file_name().unwrap_or("file.xlsx");
-        let file_path = state_original.clone().join(file_name);
+        let file_path = temp_dir.join(file_name);
 
         info!("{:?}", file_path);
 
@@ -51,16 +67,29 @@ pub async fn upload(
             file.write_all(&data).unwrap();
         }
     }
-    return generate_index_temp(&state_original.clone());
+    let all_titles = generate_index_temp(temp_dir);
+
+    let borrowed_titles = all_titles.iter().map(|s| s.as_str()).collect();
+
+    let template = MyTemplate {
+        titles: borrowed_titles,
+    };
+
+    return Response::builder()
+        .status(StatusCode::OK)
+        .header("Content-Type", "text/html; charset=utf-8")
+        .header("SET-COOKIE", "uuid=".to_owned() + &id.to_string())
+        .body(template.render().unwrap())
+        .unwrap();
 }
 
-pub fn generate_index_temp(path: &Path) -> impl IntoResponse {
+pub fn generate_index_temp(path: PathBuf) -> Vec<String> {
     let mut highest_row_number = 0;
     let mut sheet_with_the_highest_row_number = Vec::new();
     let mut title_range_of_path_with_highest_row_number: ((u32, u32), (u32, u32)) =
         ((0, 0), (0, 0));
 
-    for entry in WalkDir::new(path) {
+    for entry in WalkDir::new(path.clone()) {
         if let Ok(entry) = entry {
             if entry.path().is_file() {
                 if let Some(extension) = entry.path().extension() {
@@ -144,20 +173,28 @@ pub fn generate_index_temp(path: &Path) -> impl IntoResponse {
         }
     }
 
-    let borrowed_titles = all_titles.iter().map(|s| s.as_str()).collect();
-
-    let template = MyTemplate {
-        titles: borrowed_titles,
-    };
-
-    return Html(template.render().unwrap());
+    return all_titles;
 }
 
 pub async fn scrape_excel(
-    State(state_original): State<PathBuf>,
+    State(state_original): State<AppState>,
+    TypedHeader(cookie): TypedHeader<Cookie>,
     Query(excel_data): Query<ExcelData>,
 ) -> impl IntoResponse {
-    let temp_path = state_original;
+    let id = cookie
+        .get("uuid")
+        .unwrap()
+        .parse::<Uuid>()
+        .expect("Unable to parse uuid");
+
+    let temp_path = state_original
+        .state
+        .lock()
+        .unwrap()
+        .get_key_value(&id)
+        .unwrap()
+        .1
+        .clone();
 
     info!("{:?}", excel_data.data);
 
