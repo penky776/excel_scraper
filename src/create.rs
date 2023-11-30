@@ -191,6 +191,7 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>) {
             worksheet
                 .write(row, n.try_into().unwrap(), data[n].clone())
                 .unwrap();
+
             n += 1;
         }
         n = 0;

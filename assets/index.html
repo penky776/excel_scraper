@@ -8,15 +8,13 @@
 </head>
 
 <body>
-    <form action="/generate_index" method="post">
-        <label> Index files - enter directory path <br>
-            <input type="text" name="dir_path">
+    <form action="/" enctype=multipart/form-data method="post" id="upload">
+        <br>
+        <label> Index files - upload files <br>
+            <input type="file" name="files" directory multiple id="files">
         </label>
         <br>
-        <label>
-            Generate Index
-            <input type="submit" value="Generate Index">
-        </label>
+        <input type="submit" value="Generate Index">
     </form>
 </body>
 

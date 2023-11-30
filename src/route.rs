@@ -1,11 +1,14 @@
 use axum::{
+    extract::DefaultBodyLimit,
     routing::{get, post},
     Router,
 };
-use handler::{generate_index, index, scrape_excel};
+use handler::{index, scrape_excel};
 use log::{info, LevelFilter};
 
 use tower_http::services::ServeDir;
+
+use crate::handler::upload;
 
 mod create;
 mod error;
@@ -18,10 +21,10 @@ async fn main() {
 
     // build our application with multiple routes
     let app = Router::new()
-        .route("/", get(index))
+        .route("/", get(index).post(upload))
         .nest_service("/static", ServeDir::new("assets/static"))
-        .route("/generate_index", post(generate_index))
-        .route("/scrape_excel", post(scrape_excel));
+        .route("/scrape_excel", post(scrape_excel))
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024 * 1024));
 
     // run it with hyper on localhost:3000
     axum::Server::bind(&"0.0.0.0:3000".parse().unwrap())

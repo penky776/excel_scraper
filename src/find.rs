@@ -13,9 +13,10 @@ use tokio::sync::mpsc::{channel, Sender};
 
 use crate::{create::construct_row_data, error::ExcelScraperError};
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct IndexData {
-    pub dir_path: String,
+    pub path: String,
+    pub excel_file: String,
 }
 
 #[derive(Deserialize, Clone, Serialize)]

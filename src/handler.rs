@@ -1,16 +1,19 @@
+use std::{fs, io::Write, path::Path};
+
 use askama::Template;
 use axum::{
+    extract::Multipart,
     response::{Html, IntoResponse},
-    Form,
 };
 use axum_extra::extract::Query;
 use calamine::{open_workbook, Range, Reader, Xlsx};
 use log::{error, info};
+use tempfile::tempdir;
 use walkdir::WalkDir;
 
 use crate::{
     create::create_excel_file,
-    find::{check_if_missing_title, search_excel_file, ExcelData, IndexData},
+    find::{check_if_missing_title, search_excel_file, ExcelData},
 };
 
 pub async fn index() -> Html<&'static str> {
@@ -21,18 +24,39 @@ pub async fn index() -> Html<&'static str> {
 #[template(path = "template.html")]
 struct MyTemplate<'a> {
     titles: Vec<&'a str>,
-    dir_path: &'a str,
 }
 
-pub async fn generate_index(Form(dir_path): Form<IndexData>) -> impl IntoResponse {
-    let dir_path = dir_path.dir_path;
+pub async fn upload(mut payload: Multipart) -> impl IntoResponse {
+    // Create a temporary directory to store uploaded files
+    let temp_dir = tempdir().expect("Failed to create temp directory");
 
+    while let Some(field) = payload.next_field().await.unwrap() {
+        let mut field = field;
+
+        let file_name = field.file_name().unwrap_or("file.xlsx");
+        let file_path = temp_dir.path().join(file_name);
+
+        // Write the file to the temporary directory
+        let mut file = fs::File::create(&file_path).unwrap();
+
+        while let Some(chunk) = field.chunk().await.unwrap() {
+            let data = chunk;
+            file.write_all(&data).unwrap();
+        }
+    }
+
+    let temp_path = temp_dir.path();
+
+    return generate_index_temp(temp_path);
+}
+
+pub fn generate_index_temp(path: &Path) -> impl IntoResponse {
     let mut highest_row_number = 0;
     let mut sheet_with_the_highest_row_number = Vec::new();
     let mut title_range_of_path_with_highest_row_number: ((u32, u32), (u32, u32)) =
         ((0, 0), (0, 0));
 
-    for entry in WalkDir::new(dir_path.clone()) {
+    for entry in WalkDir::new(path) {
         if let Ok(entry) = entry {
             if entry.path().is_file() {
                 if let Some(extension) = entry.path().extension() {
@@ -80,7 +104,7 @@ pub async fn generate_index(Form(dir_path): Form<IndexData>) -> impl IntoRespons
 
     // get additional titles
 
-    for entry in WalkDir::new(dir_path.clone()) {
+    for entry in WalkDir::new(path) {
         if let Ok(entry) = entry {
             if entry.path().is_file() {
                 if let Some(extension) = entry.path().extension() {
@@ -120,10 +144,9 @@ pub async fn generate_index(Form(dir_path): Form<IndexData>) -> impl IntoRespons
 
     let template = MyTemplate {
         titles: borrowed_titles,
-        dir_path: dir_path.as_str(),
     };
 
-    Html(template.render().unwrap())
+    return Html(template.render().unwrap());
 }
 
 pub async fn scrape_excel(Query(excel_data): Query<ExcelData>) -> impl IntoResponse {
