@@ -8,7 +8,9 @@ use std::{
 use calamine::{DataType, Range};
 use chrono::{DateTime, Datelike, Local, Timelike};
 use log::info;
-use rust_xlsxwriter::Workbook;
+use rust_xlsxwriter::{Color, Format, Workbook};
+
+use crate::find::configure_find_rows_data_into_format;
 
 pub fn construct_row_data(
     sheet: Arc<Range<DataType>>,
@@ -152,7 +154,7 @@ fn reorder_data(
     reordered_data
 }
 
-pub fn create_excel_file(mut rows: Vec<Vec<String>>) {
+pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) {
     let mut workbook = Workbook::new();
 
     // Add a worksheet to the workbook.
@@ -179,8 +181,23 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>) {
         + &formatted_time
         + ".xlsx";
 
+    // configure rows
+    let modified_rows: Vec<Option<String>> = find_rows
+        .into_iter()
+        .map(|cell| if cell.is_empty() { None } else { Some(cell) })
+        .collect();
+
+    // Example
+    // [[[TITLE, title1], [DATA, data1]], [[TITLE2, title2]]]
+    // Find rows with both TITLE is title1 AND DATA is data1, and find rows with TITLE is title2
+    let find_rows: Vec<Vec<Vec<Option<String>>>> =
+        configure_find_rows_data_into_format(modified_rows);
+
     let mut n = 0;
     let mut row = 0;
+
+    let format_only_data = Format::new().set_background_color(Color::RGB(0xe9ed07));
+    let format_data_and_title = Format::new().set_background_color(Color::RGB(0xcc4e3d));
 
     for data in rows.iter_mut() {
         while n < data.len() {

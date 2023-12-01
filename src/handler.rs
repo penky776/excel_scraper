@@ -228,7 +228,7 @@ pub async fn scrape_excel(
 
     let mut output_titles: Vec<String> = Vec::new();
 
-    for entry in WalkDir::new(temp_path) {
+    for entry in WalkDir::new(temp_path.clone()) {
         if let Ok(entry) = entry {
             // Check if the file has a valid extension
             if entry.path().is_file() {
@@ -266,5 +266,5 @@ pub async fn scrape_excel(
     output_rows.insert(0, output_titles);
     info!("{:?}", output_rows);
     info!("Generating output file...");
-    create_excel_file(output_rows);
+    create_excel_file(output_rows, excel_data.data.clone());
 }
