@@ -1,7 +1,7 @@
 use std::{
     fs::{self, OpenOptions},
     io::{Cursor, Read, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use askama::Template;
@@ -62,6 +62,15 @@ pub async fn upload(
         info!("file found: {:?}", file_name);
 
         let file_path = temp_dir.join(file_name);
+
+        if let Some(parent_dir) = Path::new(&file_path).parent() {
+            // Create the directory if it doesn't exist
+            if !parent_dir.exists() {
+                if let Err(err) = fs::create_dir_all(parent_dir) {
+                    eprintln!("Failed to create directory: {}", err);
+                }
+            }
+        }
 
         let mut is_zip = false;
         if file_name.ends_with(".zip") {
