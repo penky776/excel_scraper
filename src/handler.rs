@@ -109,6 +109,7 @@ pub async fn upload(
         titles: borrowed_titles,
     };
 
+    info!("GENERATE INDEX... DONE");
     return Response::builder()
         .status(StatusCode::OK)
         .header("Content-Type", "text/html; charset=utf-8")
@@ -277,4 +278,5 @@ pub async fn scrape_excel(
     info!("{:?}", output_rows);
     info!("Generating output file...");
     create_excel_file(output_rows, excel_data.data.clone());
+    info!("GENERATE OUTPUT FILE AND SEARCH... DONE");
 }
