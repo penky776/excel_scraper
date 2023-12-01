@@ -18,6 +18,8 @@ Follow the instructions on The Book to install Rust and Cargo: https://doc.rust-
 In the project root, run:
 ```bash
 cargo run
+#OR to collect logs in a file
+cargo run 2>log.txt      
 ```
 Afterwards, navigate to http://localhost:3000/
 

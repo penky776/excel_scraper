@@ -1,4 +1,5 @@
 use std::{
+    collections::HashSet,
     fs::{self, OpenOptions},
     io::{Cursor, Read, Write},
     path::{Path, PathBuf},
@@ -59,7 +60,7 @@ pub async fn upload(
 
         let file_name = field.file_name().unwrap_or("file.xlsx");
 
-        info!("file found: {:?}", file_name);
+        // info!("file found: {:?}", file_name);
 
         let file_path = temp_dir.join(file_name);
 
@@ -276,7 +277,19 @@ pub async fn scrape_excel(
         }
     }
 
-    output_rows.insert(0, output_titles);
+    // remove duplicates
+
+    let mut set = HashSet::new();
+    let mut output_titles_no_duplicates = Vec::new();
+
+    for item in output_titles {
+        if set.insert(item.clone()) {
+            output_titles_no_duplicates.push(item.clone());
+        }
+    }
+
+    output_rows.insert(0, output_titles_no_duplicates);
+
     info!("{:?}", output_rows);
     info!("Generating output file...");
     create_excel_file(output_rows, excel_data.data.clone());
