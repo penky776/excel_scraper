@@ -12,7 +12,6 @@ use axum::{
 use handler::{index, scrape_excel};
 use log::{info, LevelFilter};
 
-use tempfile::TempDir;
 use tower_http::services::ServeDir;
 use uuid::Uuid;
 

@@ -8,14 +8,35 @@
 </head>
 
 <body>
+    <select id="selection" name="selection">
+        <option value="Files">Files</option>
+        <option value="Folder">Folder</option>
+    </select>
+
     <form action="/" enctype="multipart/form-data" method="post" id="upload">
         <br>
-        <label> Index files - upload files <br>
-            <input type="file" name="files" directory multiple id="files">
-        </label>
+        <label id="fileLabel"> Index files - upload files</label>
+        <br>
+        <input type="file" name="files" directory multiple id="files">
         <br>
         <input type="submit" value="Generate Index">
     </form>
+
+    <script>
+        const selection = document.getElementById("selection");
+        const fileLabel = document.getElementById("fileLabel");
+        const filesInput = document.getElementById("files");
+
+        selection.addEventListener("change", (event) => {
+            if (event.target.value === "Folder") {
+                filesInput.setAttribute("webkitdirectory", "");
+                fileLabel.innerText = "Index folders - upload folders";
+            } else {
+                filesInput.removeAttribute("webkitdirectory");
+                fileLabel.innerText = "Index files - upload files";
+            }
+        });
+    </script>
 </body>
 
 </html>

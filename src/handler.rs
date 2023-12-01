@@ -1,4 +1,8 @@
-use std::{fs, io::Write, path::PathBuf};
+use std::{
+    fs::{self, OpenOptions},
+    io::{Cursor, Read, Write},
+    path::PathBuf,
+};
 
 use askama::Template;
 use axum::{
@@ -55,7 +59,13 @@ pub async fn upload(
         let mut field = field;
 
         let file_name = field.file_name().unwrap_or("file.xlsx");
+
         let file_path = temp_dir.join(file_name);
+
+        let mut is_zip = false;
+        if file_name.ends_with(".zip") {
+            is_zip = true;
+        }
 
         info!("{:?}", file_path);
 
@@ -66,7 +76,21 @@ pub async fn upload(
             let data = chunk;
             file.write_all(&data).unwrap();
         }
+
+        if is_zip {
+            info!("found zip file");
+            let mut f = OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(file_path)
+                .unwrap();
+            let mut buffer = Vec::new();
+            // read the whole file
+            f.read_to_end(&mut buffer).unwrap();
+            zip_extract::extract(Cursor::new(buffer), &temp_dir, false).unwrap();
+        }
     }
+
     let all_titles = generate_index_temp(temp_dir);
 
     let borrowed_titles = all_titles.iter().map(|s| s.as_str()).collect();
