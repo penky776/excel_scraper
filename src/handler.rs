@@ -191,13 +191,15 @@ pub fn generate_index_temp(path: PathBuf) -> Vec<String> {
                                         u32::try_from(title.0).unwrap(),
                                         u32::try_from(title.1).unwrap(),
                                     );
-                                    let title_new =
-                                        sheet.get_value(title_cell).unwrap().as_string().unwrap();
-                                    if !all_titles
-                                        .contains(&title_new.replace("\r", "").replace("\n", ""))
-                                    {
-                                        all_titles
-                                            .push(title_new.replace("\r", "").replace("\n", ""));
+                                    let title_new = sheet
+                                        .get_value(title_cell)
+                                        .unwrap()
+                                        .as_string()
+                                        .unwrap()
+                                        .replace("\r", "")
+                                        .replace("\n", "");
+                                    if !all_titles.contains(&title_new) {
+                                        all_titles.push(title_new);
                                     }
                                 }
                             }
