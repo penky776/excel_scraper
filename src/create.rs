@@ -100,7 +100,7 @@ pub fn construct_row_data(
                     if val == &DataType::Empty {
                         row_data.push("".to_string())
                     } else {
-                        row_data.push(val.as_string().unwrap())
+                        row_data.push(val.as_string().unwrap().replace("\r", "").replace("\n", ""))
                     }
                 }
 
