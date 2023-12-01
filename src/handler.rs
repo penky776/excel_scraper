@@ -70,7 +70,12 @@ pub async fn upload(
         info!("{:?}", file_path);
 
         // Write the file to the temporary directory
-        let mut file = fs::File::create(&file_path).unwrap();
+        // let mut file = fs::File::create(&file_path).unwrap();
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(file_path.clone())
+            .unwrap();
 
         while let Some(chunk) = field.chunk().await.unwrap() {
             let data = chunk;
