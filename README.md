@@ -32,7 +32,7 @@ Note: any .zip files encountered will be extracted before proceeding, so excel f
 
 ![Alt text](images/image1.png)
 
-Underlined above are two separate independent conditions (search for only DATA). Add new field to add nested conditions (search for both DATA and TITLE).
+Underlined above are two separate independent conditions (search for only DATA). Add new field to add nested conditions.
 
 ### Background color
 
