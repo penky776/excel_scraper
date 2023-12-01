@@ -46,6 +46,7 @@ pub fn construct_row_data(
         output_titles.iter_mut().for_each(|s| {
             *s = s.replace("\r", "").replace("\n", "");
         });
+
         info!("output titles: {:?}", output_titles);
 
         // add output tiles that arent in current sheet to all_titles
@@ -189,6 +190,7 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) {
 
     // Example
     // [[[TITLE, title1], [DATA, data1]], [[TITLE2, title2]]]
+    // [[[TITLE1, DATA1], [TITLE2, DATA2]], [[TITLE3, DATA3]]]
     // Find rows with both TITLE is title1 AND DATA is data1, and find rows with TITLE is title2
     let find_rows: Vec<Vec<Vec<Option<String>>>> =
         configure_find_rows_data_into_format(modified_rows);
@@ -199,17 +201,53 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) {
     let format_only_data = Format::new().set_background_color(Color::RGB(0xe9ed07));
     let format_data_and_title = Format::new().set_background_color(Color::RGB(0xcc4e3d));
 
+    let mut written_data = false;
+
     for data in rows.iter_mut() {
         while n < data.len() {
             if n == 3 {
                 data[n] = data[1].clone() + "-" + &data[2];
             }
+            for condition in find_rows.iter() {
+                for find_data in condition.iter() {
+                    if find_data[0] == Some("UNKNOWN".to_owned())
+                        && data[n] == find_data[1].clone().unwrap()
+                    {
+                        worksheet
+                            .write_string_with_format(
+                                row,
+                                n.try_into().unwrap(),
+                                data[n].clone(),
+                                &format_only_data,
+                            )
+                            .unwrap();
 
-            worksheet
-                .write(row, n.try_into().unwrap(), data[n].clone())
-                .unwrap();
+                        written_data = true;
+                    } else if find_data[0] != Some("UNKNOWN".to_owned())
+                        && data[n] == find_data[1].clone().unwrap()
+                    {
+                        worksheet
+                            .write_string_with_format(
+                                row,
+                                n.try_into().unwrap(),
+                                data[n].clone(),
+                                &format_data_and_title,
+                            )
+                            .unwrap();
+
+                        written_data = true;
+                    }
+                }
+            }
+
+            if written_data != true {
+                worksheet
+                    .write(row, n.try_into().unwrap(), data[n].clone())
+                    .unwrap();
+            }
 
             n += 1;
+            written_data = false;
         }
         n = 0;
         row += 1;

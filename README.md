@@ -3,6 +3,7 @@
 * [Usage](#usage)
     - [Generating Index](#generating-index)
     - [Conditions](#conditions)
+    - [Background color](#background-color)
     - [Some logistics](#some-logistics)
 
 ## Dependencies
@@ -32,6 +33,13 @@ Note: any .zip files encountered will be extracted before proceeding, so excel f
 ![Alt text](images/image1.png)
 
 Underlined above are two separate independent conditions (search for only DATA). Add new field to add nested conditions (search for both DATA and TITLE).
+
+### Background color
+
+![Alt text](images/image2.png)
+
+Title + Data searches will be red as shown above.
+Only Data searches will be yellow.
 
 ### Some logistics
 

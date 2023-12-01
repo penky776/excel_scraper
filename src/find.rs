@@ -148,7 +148,8 @@ fn scheduler(
     'find_data: for data in find_data.iter() {
         'title: for i in all_titles.cells() {
             let title_cell = (u32::try_from(i.0).unwrap(), u32::try_from(i.1).unwrap());
-            let title = sheet.get_value(title_cell).unwrap().as_string();
+            let title = sheet.get_value(title_cell).unwrap().as_string().unwrap();
+            let title = Some(title.replace("\r", "").replace("\n", ""));
 
             info!("{:?} = {:?}?", title, data[0]);
 
