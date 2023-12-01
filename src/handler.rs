@@ -46,8 +46,7 @@ pub async fn upload(
 
     let temp_dir = TempDir::new()
         .expect("Failed to create temp dir")
-        .into_path()
-        .to_path_buf();
+        .into_path();
 
     state_original
         .state
@@ -60,6 +59,8 @@ pub async fn upload(
 
         let file_name = field.file_name().unwrap_or("file.xlsx");
 
+        info!("file found: {:?}", file_name);
+
         let file_path = temp_dir.join(file_name);
 
         let mut is_zip = false;
@@ -70,12 +71,7 @@ pub async fn upload(
         info!("{:?}", file_path);
 
         // Write the file to the temporary directory
-        // let mut file = fs::File::create(&file_path).unwrap();
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(file_path.clone())
-            .unwrap();
+        let mut file = fs::File::create(&file_path).unwrap();
 
         while let Some(chunk) = field.chunk().await.unwrap() {
             let data = chunk;
