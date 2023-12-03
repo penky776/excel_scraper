@@ -100,7 +100,27 @@ pub fn construct_row_data(
                     if val == &DataType::Empty {
                         row_data.push("".to_string())
                     } else {
-                        row_data.push(val.as_string().unwrap().replace("\r", "").replace("\n", ""))
+                        if let Some(convert_me) = val.as_string() {
+                            row_data.push(convert_me.replace("\r", "").replace("\n", ""))
+                        } else if let Some(convert_me) = val.as_date() {
+                            row_data
+                                .push(convert_me.to_string().replace("\r", "").replace("\n", ""))
+                        } else if let Some(convert_me) = val.as_time() {
+                            row_data
+                                .push(convert_me.to_string().replace("\r", "").replace("\n", ""))
+                        } else if let Some(convert_me) = val.as_datetime() {
+                            row_data
+                                .push(convert_me.to_string().replace("\r", "").replace("\n", ""))
+                        } else if let Some(convert_me) = val.as_duration() {
+                            row_data
+                                .push(convert_me.to_string().replace("\r", "").replace("\n", ""))
+                        } else if let Some(convert_me) = val.as_f64() {
+                            row_data
+                                .push(convert_me.to_string().replace("\r", "").replace("\n", ""))
+                        } else if let Some(convert_me) = val.as_i64() {
+                            row_data
+                                .push(convert_me.to_string().replace("\r", "").replace("\n", ""))
+                        }
                     }
                 }
 

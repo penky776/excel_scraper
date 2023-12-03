@@ -12,7 +12,7 @@ path = "src/route.rs"
 [dependencies]
 tokio = { version = "1.0", features = ["full"] }
 axum = { version = "0.6.1", features = ["multipart", "macros", "headers"] }
-calamine = "0.22.1"
+calamine = { version = "0.22.1", features = ["dates"] }
 serde = { version = "1.0", features = ["derive"] }
 walkdir = "2.4.0"
 axum-extra = { version = "0.8.0", features = ["query"] }

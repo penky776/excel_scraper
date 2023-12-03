@@ -33,6 +33,8 @@ pub async fn search_excel_file(
     output_titles.insert(3, "FILE NUMBER - SERIAL NUMBER".to_string());
     output_titles.insert(4, "FILE NAME".to_string());
 
+    info!("output titles = {:?}", output_titles);
+
     let metadata = fs::metadata(path.clone()).unwrap();
 
     let last_modified = if let Ok(time) = metadata.modified() {
@@ -185,7 +187,7 @@ fn scheduler(
                     true => {
                         cells_data_was_found_in.append(&mut find_data_in_column.1);
 
-                        continue 'find_data;
+                        continue 'title;
                     }
                     false => {
                         continue 'title;
@@ -250,9 +252,11 @@ fn find_data_in_column(
         cells_in_column.push((title_cell.0, title_cell.1));
     }
 
+    // info!("cells in column = {:?}", cells_in_column);
     for cell in cells_in_column.iter() {
         match sheet.get_value(*cell) {
             Some(val) => {
+                // info!("is {:?} = {:?}", val.as_string(), val_to_find);
                 if val.as_string() == val_to_find {
                     found.push(*cell);
                 }

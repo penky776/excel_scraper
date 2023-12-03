@@ -45,4 +45,4 @@ Only Data searches will be yellow.
 
 ### Some logistics
 
-Under the assumption that multiple people will load the server simultaneously, this program creates a directory /tmp/.tmp* to contain all the files uploaded for the scraping process. Periodically delete the generated tmp files either using a script or manually in order to clean up.
+Under the assumption that multiple people will load the server simultaneously, this program creates directories /tmp/.tmp* (In Windows, it will be in ..\AppData\Local\Temp​\​.tmp*) to contain all the files uploaded for the scraping process. Periodically delete the generated tmp directories either using a script or manually in order to clean up.
