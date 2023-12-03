@@ -257,8 +257,35 @@ fn find_data_in_column(
         match sheet.get_value(*cell) {
             Some(val) => {
                 // info!("is {:?} = {:?}", val.as_string(), val_to_find);
-                if val.as_string() == val_to_find {
-                    found.push(*cell);
+
+                if let Some(val) = val.as_string() {
+                    if Some(val) == val_to_find {
+                        found.push(*cell);
+                    }
+                } else if let Some(val) = val.as_date() {
+                    if Some(val.to_string()) == val_to_find {
+                        found.push(*cell);
+                    }
+                } else if let Some(val) = val.as_datetime() {
+                    if Some(val.to_string()) == val_to_find {
+                        found.push(*cell);
+                    }
+                } else if let Some(val) = val.as_duration() {
+                    if Some(val.to_string()) == val_to_find {
+                        found.push(*cell);
+                    }
+                } else if let Some(val) = val.as_f64() {
+                    if Some(val.to_string()) == val_to_find {
+                        found.push(*cell);
+                    }
+                } else if let Some(val) = val.as_i64() {
+                    if Some(val.to_string()) == val_to_find {
+                        found.push(*cell);
+                    }
+                } else if let Some(val) = val.as_time() {
+                    if Some(val.to_string()) == val_to_find {
+                        found.push(*cell);
+                    }
                 }
             }
             None => {
