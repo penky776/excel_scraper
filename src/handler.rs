@@ -10,14 +10,16 @@ use axum::{
     debug_handler,
     extract::{Multipart, State},
     headers::Cookie,
-    http::{Response, StatusCode},
+    http::{header, Response, StatusCode},
     response::{Html, IntoResponse},
     TypedHeader,
 };
 use axum_extra::extract::Query;
 use calamine::{open_workbook, Range, Reader, Xlsx};
+
 use log::{error, info};
 use tempfile::TempDir;
+
 use uuid::Uuid;
 use walkdir::WalkDir;
 
@@ -114,7 +116,7 @@ pub async fn upload(
     return Response::builder()
         .status(StatusCode::OK)
         .header("Content-Type", "text/html; charset=utf-8")
-        .header("SET-COOKIE", "uuid=".to_owned() + &id.to_string())
+        .header("SET-COOKIE", format!("uuid={}; SameSite=None; Secure", id))
         .body(template.render().unwrap())
         .unwrap();
 }
@@ -214,6 +216,7 @@ pub fn generate_index_temp(path: PathBuf) -> Vec<String> {
     return all_titles;
 }
 
+#[debug_handler]
 pub async fn scrape_excel(
     State(state_original): State<AppState>,
     TypedHeader(cookie): TypedHeader<Cookie>,
@@ -291,7 +294,83 @@ pub async fn scrape_excel(
     output_rows.insert(0, output_titles_no_duplicates);
 
     info!("{:?}", output_rows);
+
+    // returns (output_file, output_filename) where output_file: Vec<u8>
+    let output = create_excel_file(output_rows, excel_data.data.clone());
+
     info!("Generating output file...");
-    create_excel_file(output_rows, excel_data.data.clone());
-    info!("GENERATE OUTPUT FILE AND SEARCH... DONE");
+
+    //----------------------------------------------------Download file-----------------------------------------------------------------
+
+    // Attempt
+
+    let body: Vec<u8> = output.0;
+
+    let headers = [
+        (header::CONTENT_TYPE, "application/zip; charset=utf-8"),
+        (
+            header::CONTENT_DISPOSITION,
+            &("attachment; filename=\"".to_owned() + &output.1 + "\""),
+        ),
+    ];
+
+    return (headers, body).into_response();
+
+    // Attempt
+
+    // let bytes = Bytes::from(output.0);
+    // let body = Full::new(bytes);
+
+    // return Response::builder()
+    //     .status(StatusCode::OK)
+    //     .header(
+    //         "Content-Disposition",
+    //         format!("attachment; filename=\"{}\"", output.1),
+    //     )
+    //     .header("Content-Type", "application/zip; charset=utf-8")
+    //     .body(body)
+    //     .unwrap();
+
+    // Attempt
+
+    // let filename = output.1.clone();
+
+    // let file = match tokio::fs::File::open(filename).await {
+    //     Ok(file) => file,
+    //     Err(err) => return Err((StatusCode::NOT_FOUND, format!("File not found: {}", err))),
+    // };
+
+    // // convert the `AsyncRead` into a `Stream`
+    // let stream = ReaderStream::new(file);
+    // // convert the `Stream` into an `axum::body::HttpBody`
+    // let body = StreamBody::new(stream);
+
+    // return Ok(Response::builder()
+    //     .status(StatusCode::OK)
+    //     .header(
+    //         "Content-Disposition",
+    //         format!("attachment; filename=\"{}\"", output.1),
+    //     )
+    //     .header("Content-Type", "application/zip; charset=utf-8")
+    //     .body(body)
+    //     .unwrap());
+
+    // Attempt
+
+    // let stream = futures::stream::once(async move { Result::<_, std::io::Error>::Ok(output.0) });
+
+    // let body = Body::wrap_stream(stream);
+
+    // return Response::builder()
+    //     .status(StatusCode::OK)
+    //     .header(
+    //         "Content-Disposition",
+    //         format!("attachment; filename={}", output.1),
+    //     )
+    //     .header(
+    //         "Content-Type",
+    //         "application/zip; charset=utf-8",
+    //     )
+    //     .body(body)
+    //     .unwrap();
 }
