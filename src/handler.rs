@@ -228,15 +228,8 @@ pub async fn scrape_excel(
         .unwrap()
         .parse::<Uuid>()
         .expect("Unable to parse uuid");
-    let state = state_original.clone();
-    let temp_path = state
-        .state
-        .lock()
-        .unwrap()
-        .get_key_value(&id)
-        .unwrap()
-        .1
-        .clone();
+    let state = state_original.state.clone();
+    let temp_path = state.lock().unwrap().get_key_value(&id).unwrap().1.clone();
 
     info!("{:?}", excel_data.data);
 
@@ -304,8 +297,8 @@ pub async fn scrape_excel(
     let bytes = Bytes::from(output.0);
     let body = Full::new(bytes);
 
-    let state2 = state_original.clone();
-    state2.file.lock().unwrap().insert(id, (body, output.1));
+    let state2 = state_original.file.clone();
+    state2.lock().unwrap().insert(id, (body, output.1));
 
     info!("Generating output file FINISHED. DOWNLOAD at http://localhost:3000/download...");
 
