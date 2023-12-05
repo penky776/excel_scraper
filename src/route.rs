@@ -7,7 +7,6 @@ use std::{
 use axum::{
     body::{Bytes, Full},
     extract::DefaultBodyLimit,
-    response::Response,
     routing::{get, post},
     Router,
 };

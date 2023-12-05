@@ -1,20 +1,17 @@
 use std::{
     collections::HashSet,
-    fs::{self, File, OpenOptions},
+    fs::{self, OpenOptions},
     io::{Cursor, Read, Write},
     path::{Path, PathBuf},
 };
 
 use askama::Template;
 use axum::{
-    body::{Bytes, Empty, Full},
+    body::{Bytes, Full},
     debug_handler,
     extract::{Multipart, State},
     headers::Cookie,
-    http::{
-        header::{self, LOCATION},
-        Response, StatusCode,
-    },
+    http::{Response, StatusCode},
     response::{Html, IntoResponse},
     TypedHeader,
 };
