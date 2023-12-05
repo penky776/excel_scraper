@@ -37,7 +37,7 @@ pub async fn search_excel_file(
 
     let metadata = fs::metadata(path.clone()).unwrap();
 
-    let last_modified = if let Ok(time) = metadata.modified() {
+    let last_modified = if let Ok(time) = metadata.created() {
         time
     } else {
         SystemTime::now() // this is an error
