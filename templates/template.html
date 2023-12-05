@@ -42,7 +42,11 @@
     </form>
     <br><br>
 
-    <button onclick="window.location.href = '/download';">Download file</button>
+    <button onclick="download()">Download file</button>
+
+    <div class="countdown" style="display: none;">
+        <p>Your download will start shortly. Redirecting in <span id="countdown">5</span> seconds.</p>
+    </div>
     <script src="static/index.js"></script>
 </body>
 

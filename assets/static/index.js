@@ -54,3 +54,22 @@ function deleteCondition(button) {
     const parentDiv = button.parentElement;
     parentDiv.remove();
 }
+
+function download() {
+    const countdownDiv = document.querySelector('.countdown');
+    countdownDiv.style.display = 'block';
+
+    window.location.href = '/download';
+
+    let count = 5; // Countdown duration in seconds
+    const countdown = document.getElementById('countdown');
+    const countdownInterval = setInterval(function () {
+        countdown.textContent = count;
+        count--;
+
+        if (count === 0) {
+            clearInterval(countdownInterval); // Stop the countdown
+            window.location.href = '/';
+        }
+    }, 1000);
+}
