@@ -7,7 +7,7 @@ use std::{
 
 use askama::Template;
 use axum::{
-    body::{Bytes, Full},
+    body::{Bytes, Empty, Full},
     debug_handler,
     extract::{Multipart, State},
     headers::Cookie,
@@ -311,6 +311,12 @@ pub async fn scrape_excel(
         .insert(id, (body, output.1));
 
     info!("Generating output file FINISHED. DOWNLOAD at http://localhost:3000/download...");
+
+    return Response::builder()
+        .status(StatusCode::OK)
+        .header("OVER", "yes")
+        .body(Empty::new())
+        .unwrap();
 }
 
 //----------------------------------------------------Download file-----------------------------------------------------------------

@@ -20,7 +20,11 @@ form.addEventListener('submit', (evt) => {
 
     xhr.onload = () => {
         if (xhr.status == 200) {
-            console.log("200 OK");
+            const OVER = xhr.getResponseHeader("OVER");
+
+            if (OVER == "yes") {
+                alert("Download ready")
+            }
         } else {
             console.log(`Error: ${xhr.status}`);
         }
