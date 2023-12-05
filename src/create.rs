@@ -272,8 +272,6 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
         row += 1;
     }
 
-    workbook.save(output_filename.clone()).unwrap();
-
     let output_file = (workbook.save_to_buffer().unwrap(), output_filename);
 
     return output_file;
