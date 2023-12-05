@@ -1,16 +1,20 @@
 use std::{
     collections::HashSet,
-    fs::{self, OpenOptions},
+    fs::{self, File, OpenOptions},
     io::{Cursor, Read, Write},
     path::{Path, PathBuf},
 };
 
 use askama::Template;
 use axum::{
+    body::{Bytes, Empty, Full},
     debug_handler,
     extract::{Multipart, State},
     headers::Cookie,
-    http::{header, Response, StatusCode},
+    http::{
+        header::{self, LOCATION},
+        Response, StatusCode,
+    },
     response::{Html, IntoResponse},
     TypedHeader,
 };
@@ -300,77 +304,55 @@ pub async fn scrape_excel(
 
     info!("Generating output file...");
 
-    //----------------------------------------------------Download file-----------------------------------------------------------------
+    let bytes = Bytes::from(output.0);
+    let body = Full::new(bytes);
 
-    // Attempt
+    state_original
+        .file
+        .lock()
+        .unwrap()
+        .insert(id, (body, output.1));
 
-    let body: Vec<u8> = output.0;
+    info!("Generating output file FINISHED. DOWNLOAD at http://localhost:3000/download...");
+}
 
-    let headers = [
-        (header::CONTENT_TYPE, "application/zip; charset=utf-8"),
-        (
-            header::CONTENT_DISPOSITION,
-            &("attachment; filename=\"".to_owned() + &output.1 + "\""),
-        ),
-    ];
+//----------------------------------------------------Download file-----------------------------------------------------------------
 
-    return (headers, body).into_response();
+pub async fn download(
+    State(state_original): State<AppState>,
+    TypedHeader(cookie): TypedHeader<Cookie>,
+) -> impl IntoResponse {
+    let id = cookie
+        .get("uuid")
+        .unwrap()
+        .parse::<Uuid>()
+        .expect("Unable to parse uuid");
 
-    // Attempt
+    let body = state_original
+        .file
+        .lock()
+        .unwrap()
+        .get(&id)
+        .unwrap()
+        .0
+        .clone();
 
-    // let bytes = Bytes::from(output.0);
-    // let body = Full::new(bytes);
+    let filename = state_original
+        .file
+        .lock()
+        .unwrap()
+        .get(&id)
+        .unwrap()
+        .1
+        .clone();
 
-    // return Response::builder()
-    //     .status(StatusCode::OK)
-    //     .header(
-    //         "Content-Disposition",
-    //         format!("attachment; filename=\"{}\"", output.1),
-    //     )
-    //     .header("Content-Type", "application/zip; charset=utf-8")
-    //     .body(body)
-    //     .unwrap();
-
-    // Attempt
-
-    // let filename = output.1.clone();
-
-    // let file = match tokio::fs::File::open(filename).await {
-    //     Ok(file) => file,
-    //     Err(err) => return Err((StatusCode::NOT_FOUND, format!("File not found: {}", err))),
-    // };
-
-    // // convert the `AsyncRead` into a `Stream`
-    // let stream = ReaderStream::new(file);
-    // // convert the `Stream` into an `axum::body::HttpBody`
-    // let body = StreamBody::new(stream);
-
-    // return Ok(Response::builder()
-    //     .status(StatusCode::OK)
-    //     .header(
-    //         "Content-Disposition",
-    //         format!("attachment; filename=\"{}\"", output.1),
-    //     )
-    //     .header("Content-Type", "application/zip; charset=utf-8")
-    //     .body(body)
-    //     .unwrap());
-
-    // Attempt
-
-    // let stream = futures::stream::once(async move { Result::<_, std::io::Error>::Ok(output.0) });
-
-    // let body = Body::wrap_stream(stream);
-
-    // return Response::builder()
-    //     .status(StatusCode::OK)
-    //     .header(
-    //         "Content-Disposition",
-    //         format!("attachment; filename={}", output.1),
-    //     )
-    //     .header(
-    //         "Content-Type",
-    //         "application/zip; charset=utf-8",
-    //     )
-    //     .body(body)
-    //     .unwrap();
+    return Response::builder()
+        .status(StatusCode::OK)
+        .header(
+            "Content-Disposition",
+            format!("attachment; filename=\"{}\"", filename),
+        )
+        .header("Content-Type", "application/zip; charset=utf-8")
+        .body(body)
+        .unwrap();
 }

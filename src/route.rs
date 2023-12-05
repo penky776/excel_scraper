@@ -5,7 +5,9 @@ use std::{
 };
 
 use axum::{
+    body::{Bytes, Full},
     extract::DefaultBodyLimit,
+    response::Response,
     routing::{get, post},
     Router,
 };
@@ -15,7 +17,7 @@ use log::{info, LevelFilter};
 use tower_http::services::ServeDir;
 use uuid::Uuid;
 
-use crate::handler::upload;
+use crate::handler::{download, upload};
 
 mod create;
 mod error;
@@ -25,6 +27,7 @@ mod handler;
 #[derive(Clone, Debug)]
 pub struct AppState {
     state: Arc<std::sync::Mutex<HashMap<Uuid, PathBuf>>>,
+    file: Arc<std::sync::Mutex<HashMap<Uuid, (Full<Bytes>, String)>>>,
 }
 
 #[tokio::main]
@@ -33,6 +36,7 @@ async fn main() {
 
     let state = AppState {
         state: Arc::new(Mutex::new(HashMap::new())),
+        file: Arc::new(Mutex::new(HashMap::new())),
     };
 
     // build our application with multiple routes
@@ -40,6 +44,7 @@ async fn main() {
         .route("/", get(index).post(upload))
         .nest_service("/static", ServeDir::new("assets/static"))
         .route("/scrape_excel", post(scrape_excel))
+        .route("/download", get(download))
         .with_state(state)
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024 * 1024));
 

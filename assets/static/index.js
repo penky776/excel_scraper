@@ -16,17 +16,17 @@ form.addEventListener('submit', (evt) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
     xhr.setRequestHeader("Content-Type", "application/json; charset=UTF-8")
+    var a;
 
     xhr.onload = () => {
-        if (xhr.readyState == 4 && xhr.status == 201) {
-            console.log(JSON.parse(xhr.responseText));
+        if (xhr.status == 200) {
+            console.log("200 OK");
         } else {
             console.log(`Error: ${xhr.status}`);
         }
     };
     xhr.send();
 });
-
 
 function addNewCondition() {
     const originalConditions = document.querySelector(".new_condition");
