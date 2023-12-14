@@ -27,9 +27,12 @@ pub fn construct_row_data(
         let mut all_titles = Vec::new();
         all_titles.push("LAST MODIFIED".to_string());
         all_titles.push("FILE NUMBER".to_string());
+
+        all_titles.push("File Number".to_string()); // red
+
         all_titles.push("SERIAL NUMBER".to_string());
 
-        all_titles.push("Serial Number".to_string());
+        all_titles.push("Serial Number".to_string()); // red
 
         all_titles.push("FILE NUMBER - SERIAL NUMBER".to_string());
         all_titles.push("FILE NAME".to_string());
@@ -73,6 +76,7 @@ pub fn construct_row_data(
             row_number, row_number, last_column_number
         );
 
+        // assign data to the first six columns
         let mut row_data: Vec<String> = Vec::new();
 
         // Convert Arc<SystemTime> to relevant format
@@ -84,13 +88,13 @@ pub fn construct_row_data(
         // serial number and file number - serial number
 
         row_data.push(file_number.to_string());
+        row_data.push(file_number.to_string()); // this is a temporary value to be replaced in create_excel_file()
 
-        // assign temporary values to fix later
         let serial_number = row_number.to_string();
         let file_number_to_serial_number = file_number.to_string() + "-" + &serial_number;
 
         row_data.push(serial_number.clone());
-        row_data.push(serial_number);
+        row_data.push(serial_number); // this is a temporary value to be replaced in create_excel_file()
         row_data.push(file_number_to_serial_number);
 
         row_data.push(path.file_name().unwrap().to_str().unwrap().to_string());
@@ -184,7 +188,7 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
     // Add a worksheet to the workbook.
     let worksheet = workbook.add_worksheet();
 
-    let main_filename = &rows[1][5];
+    let main_filename = &rows[1][6];
     info!("main filename is {:?}", main_filename);
 
     let local_time = Local::now();
@@ -229,11 +233,15 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
 
     let mut serial_number_red = 1;
     let mut serial_number_red_title_written = false;
+    let mut file_number_red = 1;
+    let mut last_filename = rows[1][6].clone();
+    let mut file_number_red_title_written = false;
 
+    // data[6] is always a title
     for data in rows.iter_mut() {
         while n < data.len() {
-            if n == 4 {
-                data[n] = data[1].clone() + "-" + &data[2];
+            if n == 5 {
+                data[n] = data[1].clone() + "-" + &data[3];
             }
 
             for condition in find_rows.iter() {
@@ -241,17 +249,66 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
                     if find_data[0] == Some("UNKNOWN".to_owned())
                         && data[n] == find_data[1].clone().unwrap()
                     {
-                        if n == 3 {
-                            worksheet
-                                .write_string_with_format(
-                                    row,
-                                    n.try_into().unwrap(),
-                                    serial_number_red.to_string(),
-                                    &format_red,
-                                )
-                                .unwrap();
+                        if n == 2 || n == 4 {
+                            if n == 4 && serial_number_red_title_written == true {
+                                worksheet
+                                    .write_string_with_format(
+                                        row,
+                                        n.try_into().unwrap(),
+                                        serial_number_red.to_string(),
+                                        &format_red,
+                                    )
+                                    .unwrap();
 
-                            serial_number_red += 1;
+                                serial_number_red += 1;
+                            } else if n == 4 && serial_number_red_title_written == false {
+                                worksheet
+                                    .write_string_with_format(
+                                        row,
+                                        n.try_into().unwrap(),
+                                        data[n].clone(),
+                                        &format_red,
+                                    )
+                                    .unwrap();
+                                serial_number_red_title_written = true;
+                            } else if n == 2 && file_number_red_title_written == false {
+                                worksheet
+                                    .write_string_with_format(
+                                        row,
+                                        n.try_into().unwrap(),
+                                        data[n].clone(),
+                                        &format_red,
+                                    )
+                                    .unwrap();
+                                file_number_red_title_written = true;
+                            } else if n == 2 && file_number_red_title_written == true {
+                                let current_filename = data[6].clone();
+                                if current_filename == last_filename {
+                                    worksheet
+                                        .write_string_with_format(
+                                            row,
+                                            n.try_into().unwrap(),
+                                            file_number_red.to_string(),
+                                            &format_red,
+                                        )
+                                        .unwrap();
+                                } else {
+                                    file_number_red += 1;
+                                    worksheet
+                                        .write_string_with_format(
+                                            row,
+                                            n.try_into().unwrap(),
+                                            file_number_red.to_string(),
+                                            &format_red,
+                                        )
+                                        .unwrap();
+                                    last_filename = current_filename;
+                                }
+                            }
+                        } else if n <= 6 {
+                            worksheet
+                                .write(row, n.try_into().unwrap(), data[n].clone())
+                                .unwrap();
                         } else {
                             worksheet
                                 .write_string_with_format(
@@ -267,17 +324,66 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
                     } else if find_data[0] != Some("UNKNOWN".to_owned())
                         && data[n] == find_data[1].clone().unwrap()
                     {
-                        if n == 3 {
-                            worksheet
-                                .write_string_with_format(
-                                    row,
-                                    n.try_into().unwrap(),
-                                    serial_number_red.to_string(),
-                                    &format_red,
-                                )
-                                .unwrap();
+                        if n == 2 || n == 4 {
+                            if n == 4 && serial_number_red_title_written == true {
+                                worksheet
+                                    .write_string_with_format(
+                                        row,
+                                        n.try_into().unwrap(),
+                                        serial_number_red.to_string(),
+                                        &format_red,
+                                    )
+                                    .unwrap();
 
-                            serial_number_red += 1;
+                                serial_number_red += 1;
+                            } else if n == 4 && serial_number_red_title_written == false {
+                                worksheet
+                                    .write_string_with_format(
+                                        row,
+                                        n.try_into().unwrap(),
+                                        data[n].clone(),
+                                        &format_red,
+                                    )
+                                    .unwrap();
+                                serial_number_red_title_written = true;
+                            } else if n == 2 && file_number_red_title_written == false {
+                                worksheet
+                                    .write_string_with_format(
+                                        row,
+                                        n.try_into().unwrap(),
+                                        data[n].clone(),
+                                        &format_red,
+                                    )
+                                    .unwrap();
+                                file_number_red_title_written = true;
+                            } else if n == 2 && file_number_red_title_written == true {
+                                let current_filename = data[6].clone();
+                                if current_filename == last_filename {
+                                    worksheet
+                                        .write_string_with_format(
+                                            row,
+                                            n.try_into().unwrap(),
+                                            file_number_red.to_string(),
+                                            &format_red,
+                                        )
+                                        .unwrap();
+                                } else {
+                                    file_number_red += 1;
+                                    worksheet
+                                        .write_string_with_format(
+                                            row,
+                                            n.try_into().unwrap(),
+                                            file_number_red.to_string(),
+                                            &format_red,
+                                        )
+                                        .unwrap();
+                                    last_filename = current_filename;
+                                }
+                            }
+                        } else if n <= 6 {
+                            worksheet
+                                .write(row, n.try_into().unwrap(), data[n].clone())
+                                .unwrap();
                         } else {
                             worksheet
                                 .write_string_with_format(
@@ -295,27 +401,62 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
             }
 
             if written_data != true {
-                if n == 3 && serial_number_red_title_written == true {
-                    worksheet
-                        .write_string_with_format(
-                            row,
-                            n.try_into().unwrap(),
-                            serial_number_red.to_string(),
-                            &format_red,
-                        )
-                        .unwrap();
+                if n == 2 || n == 4 {
+                    if n == 4 && serial_number_red_title_written == true {
+                        worksheet
+                            .write_string_with_format(
+                                row,
+                                n.try_into().unwrap(),
+                                serial_number_red.to_string(),
+                                &format_red,
+                            )
+                            .unwrap();
 
-                    serial_number_red += 1;
-                } else if n == 3 && serial_number_red_title_written == false {
-                    worksheet
-                        .write_string_with_format(
-                            row,
-                            n.try_into().unwrap(),
-                            data[n].clone(),
-                            &format_red,
-                        )
-                        .unwrap();
-                    serial_number_red_title_written = true;
+                        serial_number_red += 1;
+                    } else if n == 4 && serial_number_red_title_written == false {
+                        worksheet
+                            .write_string_with_format(
+                                row,
+                                n.try_into().unwrap(),
+                                data[n].clone(),
+                                &format_red,
+                            )
+                            .unwrap();
+                        serial_number_red_title_written = true;
+                    } else if n == 2 && file_number_red_title_written == false {
+                        worksheet
+                            .write_string_with_format(
+                                row,
+                                n.try_into().unwrap(),
+                                data[n].clone(),
+                                &format_red,
+                            )
+                            .unwrap();
+                        file_number_red_title_written = true;
+                    } else if n == 2 && file_number_red_title_written == true {
+                        let current_filename = data[6].clone();
+                        if current_filename == last_filename {
+                            worksheet
+                                .write_string_with_format(
+                                    row,
+                                    n.try_into().unwrap(),
+                                    file_number_red.to_string(),
+                                    &format_red,
+                                )
+                                .unwrap();
+                        } else {
+                            file_number_red += 1;
+                            worksheet
+                                .write_string_with_format(
+                                    row,
+                                    n.try_into().unwrap(),
+                                    file_number_red.to_string(),
+                                    &format_red,
+                                )
+                                .unwrap();
+                            last_filename = current_filename;
+                        }
+                    }
                 } else {
                     worksheet
                         .write(row, n.try_into().unwrap(), data[n].clone())
