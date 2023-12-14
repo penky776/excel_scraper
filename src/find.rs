@@ -27,11 +27,24 @@ pub async fn search_excel_file(
     output_titles: Vec<String>,
 ) -> Result<(Vec<Vec<String>>, Vec<String>), ExcelScraperError> {
     let mut output_titles = output_titles;
+
+    // Changes
+    // output_titles.insert(0, "LAST MODIFIED".to_string());
+    // output_titles.insert(1, "FILE NUMBER".to_string());
+    // output_titles.insert(2, "SERIAL NUMBER".to_string());
+    // output_titles.insert(3, "FILE NUMBER - SERIAL NUMBER".to_string());
+    // output_titles.insert(4, "FILE NAME".to_string());
+
     output_titles.insert(0, "LAST MODIFIED".to_string());
+
     output_titles.insert(1, "FILE NUMBER".to_string());
+    // output_titles.insert(2, "File Number".to_string()); // red
+
     output_titles.insert(2, "SERIAL NUMBER".to_string());
-    output_titles.insert(3, "FILE NUMBER - SERIAL NUMBER".to_string());
-    output_titles.insert(4, "FILE NAME".to_string());
+    output_titles.insert(3, "Serial Number".to_string()); // red
+
+    output_titles.insert(4, "FILE NUMBER - SERIAL NUMBER".to_string());
+    output_titles.insert(5, "FILE NAME".to_string());
 
     info!("output titles = {:?}", output_titles);
 

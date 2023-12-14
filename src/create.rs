@@ -28,6 +28,9 @@ pub fn construct_row_data(
         all_titles.push("LAST MODIFIED".to_string());
         all_titles.push("FILE NUMBER".to_string());
         all_titles.push("SERIAL NUMBER".to_string());
+
+        all_titles.push("Serial Number".to_string());
+
         all_titles.push("FILE NUMBER - SERIAL NUMBER".to_string());
         all_titles.push("FILE NAME".to_string());
         for i in all_titles_range.cells() {
@@ -86,6 +89,7 @@ pub fn construct_row_data(
         let serial_number = row_number.to_string();
         let file_number_to_serial_number = file_number.to_string() + "-" + &serial_number;
 
+        row_data.push(serial_number.clone());
         row_data.push(serial_number);
         row_data.push(file_number_to_serial_number);
 
@@ -180,7 +184,7 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
     // Add a worksheet to the workbook.
     let worksheet = workbook.add_worksheet();
 
-    let main_filename = &rows[1][4];
+    let main_filename = &rows[1][5];
     info!("main filename is {:?}", main_filename);
 
     let local_time = Local::now();
@@ -217,42 +221,73 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
     let mut n = 0;
     let mut row = 0;
 
+    let format_red = Format::new().set_font_color(Color::RGB(0xf51000));
     let format_only_data = Format::new().set_background_color(Color::RGB(0xe9ed07));
     let format_data_and_title = Format::new().set_background_color(Color::RGB(0xcc4e3d));
 
     let mut written_data = false;
 
+    let mut serial_number_red = 1;
+    let mut serial_number_red_title_written = false;
+
     for data in rows.iter_mut() {
         while n < data.len() {
-            if n == 3 {
+            if n == 4 {
                 data[n] = data[1].clone() + "-" + &data[2];
             }
+
             for condition in find_rows.iter() {
                 for find_data in condition.iter() {
                     if find_data[0] == Some("UNKNOWN".to_owned())
                         && data[n] == find_data[1].clone().unwrap()
                     {
-                        worksheet
-                            .write_string_with_format(
-                                row,
-                                n.try_into().unwrap(),
-                                data[n].clone(),
-                                &format_only_data,
-                            )
-                            .unwrap();
+                        if n == 3 {
+                            worksheet
+                                .write_string_with_format(
+                                    row,
+                                    n.try_into().unwrap(),
+                                    serial_number_red.to_string(),
+                                    &format_red,
+                                )
+                                .unwrap();
+
+                            serial_number_red += 1;
+                        } else {
+                            worksheet
+                                .write_string_with_format(
+                                    row,
+                                    n.try_into().unwrap(),
+                                    data[n].clone(),
+                                    &format_only_data,
+                                )
+                                .unwrap();
+                        }
 
                         written_data = true;
                     } else if find_data[0] != Some("UNKNOWN".to_owned())
                         && data[n] == find_data[1].clone().unwrap()
                     {
-                        worksheet
-                            .write_string_with_format(
-                                row,
-                                n.try_into().unwrap(),
-                                data[n].clone(),
-                                &format_data_and_title,
-                            )
-                            .unwrap();
+                        if n == 3 {
+                            worksheet
+                                .write_string_with_format(
+                                    row,
+                                    n.try_into().unwrap(),
+                                    serial_number_red.to_string(),
+                                    &format_red,
+                                )
+                                .unwrap();
+
+                            serial_number_red += 1;
+                        } else {
+                            worksheet
+                                .write_string_with_format(
+                                    row,
+                                    n.try_into().unwrap(),
+                                    data[n].clone(),
+                                    &format_data_and_title,
+                                )
+                                .unwrap();
+                        }
 
                         written_data = true;
                     }
@@ -260,11 +295,33 @@ pub fn create_excel_file(mut rows: Vec<Vec<String>>, find_rows: Vec<String>) -> 
             }
 
             if written_data != true {
-                worksheet
-                    .write(row, n.try_into().unwrap(), data[n].clone())
-                    .unwrap();
-            }
+                if n == 3 && serial_number_red_title_written == true {
+                    worksheet
+                        .write_string_with_format(
+                            row,
+                            n.try_into().unwrap(),
+                            serial_number_red.to_string(),
+                            &format_red,
+                        )
+                        .unwrap();
 
+                    serial_number_red += 1;
+                } else if n == 3 && serial_number_red_title_written == false {
+                    worksheet
+                        .write_string_with_format(
+                            row,
+                            n.try_into().unwrap(),
+                            data[n].clone(),
+                            &format_red,
+                        )
+                        .unwrap();
+                    serial_number_red_title_written = true;
+                } else {
+                    worksheet
+                        .write(row, n.try_into().unwrap(), data[n].clone())
+                        .unwrap();
+                }
+            }
             n += 1;
             written_data = false;
         }
